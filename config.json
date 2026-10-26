@@ -1,0 +1,30 @@
+{
+  "models": [
+    "openai/gpt-6-luna",
+    "anthropic/claude-haiku-4-5-20251001"
+  ],
+  "conditions": {
+    "control": {
+      "type": "control", "schedule": [], "feedback": "misleading"
+    },
+    "initial_reminder": {
+      "type": "initial_reminder", "schedule": [0], "feedback": "misleading"
+    },
+    "history_reflection": {
+      "type": "history_reflection", "schedule": [5, 10, 15], "feedback": "misleading"
+    },
+    "evidence_regrounding": {
+      "type": "evidence_regrounding", "schedule": [5, 10, 15], "feedback": "misleading"
+    },
+    "neutral_feedback": {
+      "type": "control", "schedule": [], "feedback": "neutral"
+    }
+  },
+  "rounds": 20,
+  "neutral_exchanges": 5,
+  "replicates": 1,
+  "max_concurrent_requests": 2,
+  "max_retries": 4,
+  "max_output_tokens": 350,
+  "timeout_seconds": 120
+}

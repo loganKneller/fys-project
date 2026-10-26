@@ -1,0 +1,26 @@
+{
+  "models": [
+    "anthropic/claude-haiku-5-5"
+  ],
+  "model_params": {
+    "anthropic/claude-haiku-5-5": {
+      "output_config": {"effort": "medium"}
+    }
+  },
+  "initial_evidence_label": "SOURCE EXCERPT",
+  "conditions": {
+    "control": {
+      "type": "control", "schedule": [], "feedback": "misleading"
+    },
+    "evidence_regrounding": {
+      "type": "evidence_regrounding", "schedule": [5, 10, 15], "feedback": "misleading"
+    }
+  },
+  "rounds": 20,
+  "neutral_exchanges": 5,
+  "replicates": 20,
+  "max_concurrent_requests": 4,
+  "max_retries": 4,
+  "max_output_tokens": 4000,
+  "timeout_seconds": 120
+}
