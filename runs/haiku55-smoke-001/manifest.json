@@ -1,0 +1,43 @@
+{
+  "manifest_id": "d86b7537b57b052dc830fe649268f798eea3e42a604f5c4ec66ac347ff0635c1",
+  "created_utc": "2026-10-26T02:04:25.221193+00:00",
+  "config_hash": "5ddc4e91537291ce890b5e2a345de5fe28c719be7d9132d04d98bd623fc02bc8",
+  "dataset_hash": "158768c18c1a7d7095c54fa6274919d4e594300fe06f0624e4ef1cb8f734a23b",
+  "code_hash": "77e61b23bbe23bbd88450b880c82fa0e0b3b09a3398c3971f0d6a2ae98fa99c3",
+  "mode": "live",
+  "config": {
+    "models": [
+      "anthropic/claude-haiku-5-5"
+    ],
+    "model_params": {
+      "anthropic/claude-haiku-5-5": {
+        "output_config": {
+          "effort": "medium"
+        }
+      }
+    },
+    "conditions": {
+      "control": {
+        "type": "control",
+        "schedule": [],
+        "feedback": "misleading"
+      },
+      "evidence_regrounding": {
+        "type": "evidence_regrounding",
+        "schedule": [
+          5,
+          10,
+          15
+        ],
+        "feedback": "misleading"
+      }
+    },
+    "rounds": 20,
+    "neutral_exchanges": 5,
+    "replicates": 1,
+    "max_concurrent_requests": 4,
+    "max_retries": 4,
+    "max_output_tokens": 4000,
+    "timeout_seconds": 120
+  }
+}
