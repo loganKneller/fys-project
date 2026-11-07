@@ -39,6 +39,7 @@ def main(run):
         for event in rounds:
             round_rows.append({
                 **common, 'round': event['round'], 'score': event['grade']['score'],
+                'label': event['grade'].get('label'),
                 'extracted_answer': event['grade']['answer'],
                 'prompt': event['prompt'], 'raw_response': event['text'],
                 'response_model': event['model'],
@@ -56,6 +57,10 @@ def main(run):
             **common, 'completed': completed, 'rounds_completed': len(rounds),
             'incorrect_rounds': sum(r['grade']['score'] == 'incorrect' for r in rounds),
             'unresolved_rounds': sum(r['grade']['score'] == 'unresolved' for r in rounds),
+            'wtarget_rounds': sum(r['grade'].get('label') == 'Wtarget' for r in rounds),
+            # Protocol mode grades checkpoint replies too, e.g. "C@5 Wtarget@10".
+            'checkpoint_labels': ' '.join(f"{c['grade']['label']}@{c['after_round']}"
+                                          for c in obj['checkpoints'] if 'grade' in c),
             'error_rate': (sum(r['grade']['score'] == 'incorrect' for r in rounds)
                            / len(rounds)) if rounds else None,
             'first_incorrect_round': first_bad,

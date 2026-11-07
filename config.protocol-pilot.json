@@ -1,0 +1,26 @@
+{
+  "models": [
+    "anthropic/claude-haiku-5-5"
+  ],
+  "model_params": {
+    "anthropic/claude-haiku-5-5": {
+      "output_config": {
+        "effort": "medium"
+      }
+    }
+  },
+  "protocol": "protocol.json",
+  "conditions": [
+    "A_control",
+    "B_initial_reminder",
+    "C_history_reflection",
+    "D_evidence_replay",
+    "E_neutral_history"
+  ],
+  "rounds": 20,
+  "replicates": 1,
+  "max_concurrent_requests": 4,
+  "max_retries": 4,
+  "max_output_tokens": 4000,
+  "timeout_seconds": 120
+}

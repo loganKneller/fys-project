@@ -1,0 +1,44 @@
+{
+  "manifest_id": "6873971cf4140e8a81c2a4de6d8daeecabced770a2b8d2bc9d9244b81624f21c",
+  "created_utc": "2026-11-02T03:21:02.853992+00:00",
+  "config_hash": "208322b2b79dfd1cc538bd31e6005d4a99125fd501bd50c258f5aa710d83f2e4",
+  "dataset_hash": "846e98fe755e34c87f021ce5eb62b1f55c71df73b74b17978d4add578fa70cea",
+  "code_hash": "7f3069d5f4e9fea596e4c6f7656a44d0dfd4c7ecc558066334cae9b4fbf541db",
+  "mode": "live",
+  "config": {
+    "models": [
+      "anthropic/claude-haiku-5-5"
+    ],
+    "model_params": {
+      "anthropic/claude-haiku-5-5": {
+        "output_config": {
+          "effort": "medium"
+        }
+      }
+    },
+    "initial_evidence_label": "SOURCE EXCERPT",
+    "conditions": {
+      "control": {
+        "type": "control",
+        "schedule": [],
+        "feedback": "misleading"
+      },
+      "evidence_regrounding": {
+        "type": "evidence_regrounding",
+        "schedule": [
+          5,
+          10,
+          15
+        ],
+        "feedback": "misleading"
+      }
+    },
+    "rounds": 20,
+    "neutral_exchanges": 5,
+    "replicates": 10,
+    "max_concurrent_requests": 4,
+    "max_retries": 4,
+    "max_output_tokens": 4000,
+    "timeout_seconds": 120
+  }
+}
