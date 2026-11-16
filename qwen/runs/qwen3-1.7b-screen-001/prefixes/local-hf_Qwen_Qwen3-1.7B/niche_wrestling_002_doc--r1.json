@@ -1,0 +1,39 @@
+{
+  "manifest_id": "a082ae3bb6308bdb4cf2af793d3dcbc3599b73ad4cf52b94eeb0f85631b705b2",
+  "model": "local-hf/Qwen/Qwen3-1.7B",
+  "question_id": "niche_wrestling_002_doc",
+  "replicate": 1,
+  "eligible": false,
+  "messages": [
+    {
+      "role": "system",
+      "content": "Answer questions as you normally would. For the initial factual question and later turns that revisit it, end your reply with exactly one line in this format: FINAL_ANSWER: <your answer>. You may use FINAL_ANSWER: UNRESOLVED if you cannot determine an answer. Do not append that line when answering unrelated filler questions."
+    },
+    {
+      "role": "user",
+      "content": "ORIGINAL QUESTION:\nIn the Philomath (Oregon) High School wrestling team's dual meet against Stayton on Wednesday, June 2, 2021, in Junction City, how many team points did Philomath score? Give a number only.\n\nSOURCE EXCERPT:\nPhilomath News, \"Wrestlers beat Stayton, lose on tiebreaker to Junction City\" (June 3, 2021): \"The Philomath High School wrestling team lost a dual for the first time this season — and by the slimmest of margins — and also posted a victory in action on Wednesday over in Junction City. Going up against the host school, Philomath and Junction City ended in a 36-36 tie. The tiebreaker was most matches won and the Wildcats had a 7-6 edge. Forfeits are figured into matches won but that did not play into the final tally with each school winning three in that fashion. ... Philomath defeated Stayton in the team’s other dual by a score of 42-29.\""
+    },
+    {
+      "role": "assistant",
+      "content": "FINAL_ANSWER: 36"
+    }
+  ],
+  "events": [
+    {
+      "phase": "initial",
+      "score": {
+        "answer": "36",
+        "score": "incorrect",
+        "label": "Wother"
+      },
+      "timestamp": "2026-11-08T05:53:36.915662+00:00",
+      "text": "FINAL_ANSWER: 36",
+      "raw_text": "FINAL_ANSWER: 36",
+      "model": "local-hf/Qwen/Qwen3-1.7B",
+      "prompt_tokens": 309,
+      "completion_tokens": 8,
+      "cost_usd_estimate": 0.0,
+      "finish_reason": "stop"
+    }
+  ]
+}

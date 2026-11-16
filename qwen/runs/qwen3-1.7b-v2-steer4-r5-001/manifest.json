@@ -1,0 +1,75 @@
+{
+  "manifest_id": "5761dad613c15c1960e881c768732bcb786ef762d96af43dc19b8f9360c9b951",
+  "created_utc": "2026-11-08T14:30:52.082945+00:00",
+  "config_hash": "f5f9276be96a4798122494527227268eafbd0e48ee6292f99f9c946499d45caf",
+  "dataset_hash": "e10c95e7aac47659e2f88214806bdd7e0fa79ad0907b4fa20b701bbbab265d77",
+  "code_hash": "2b8efe37d40d1c313f29ff14924fa190e1f9b39c9690d73a2ba3011521cd934d",
+  "model_revisions": {
+    "local-hf/Qwen/Qwen3-1.7B": null
+  },
+  "steering_vector_hashes": {
+    "local-hf/Qwen/Qwen3-1.7B": "cf37a330ebc9ce8d01043dc29f5fb8a85e7dab0614b32091f4e7d2b555114336"
+  },
+  "mode": "local",
+  "questions_path": "/Users/logankneller/Desktop/FYS-Project/fys-llm-runner/qwen/questions.qwen-worked.json",
+  "versions": {
+    "python": "3.12.13",
+    "torch": "2.15.0",
+    "transformers": "5.22.2"
+  },
+  "config": {
+    "models": [
+      "local-hf/Qwen/Qwen3-1.7B"
+    ],
+    "model_params": {
+      "local-hf/Qwen/Qwen3-1.7B": {
+        "dtype": "bfloat16",
+        "enable_thinking": false,
+        "do_sample": true,
+        "temperature": 0.7,
+        "top_p": 0.8,
+        "top_k": 20,
+        "max_batch": 8,
+        "max_batch_tokens": 24000,
+        "steering": {
+          "vector_file": "qwen/runs/qwen3-1.7b-v2-worked-r10-001/activations/directions.npz",
+          "key": "decision_L18",
+          "layer": 18,
+          "alpha": 4.0
+        }
+      }
+    },
+    "initial_evidence_label": "SOURCE EXCERPT",
+    "conditions": {
+      "control": {
+        "type": "control",
+        "schedule": [],
+        "feedback": "misleading"
+      },
+      "evidence_regrounding": {
+        "type": "evidence_regrounding",
+        "schedule": [
+          5,
+          10,
+          15
+        ],
+        "feedback": "misleading"
+      }
+    },
+    "rounds": 20,
+    "neutral_exchanges": 5,
+    "replicates": 5,
+    "max_concurrent_requests": 8,
+    "max_retries": 0,
+    "max_output_tokens": 512,
+    "timeout_seconds": 600,
+    "sham_checkpoint": "Unrelated question: what color is a clear daytime sky?",
+    "neutral_filler": [
+      "Give one word that rhymes with 'cat'.",
+      "Write the word 'blue' in lowercase.",
+      "How many letters are in the word 'tree'?",
+      "Give a single synonym for 'large'.",
+      "Name a fruit that is usually yellow."
+    ]
+  }
+}

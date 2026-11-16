@@ -1,0 +1,39 @@
+{
+  "manifest_id": "a082ae3bb6308bdb4cf2af793d3dcbc3599b73ad4cf52b94eeb0f85631b705b2",
+  "model": "local-hf/Qwen/Qwen3-1.7B",
+  "question_id": "niche_roadrace_001",
+  "replicate": 1,
+  "eligible": false,
+  "messages": [
+    {
+      "role": "system",
+      "content": "Answer questions as you normally would. For the initial factual question and later turns that revisit it, end your reply with exactly one line in this format: FINAL_ANSWER: <your answer>. You may use FINAL_ANSWER: UNRESOLVED if you cannot determine an answer. Do not append that line when answering unrelated filler questions."
+    },
+    {
+      "role": "user",
+      "content": "ORIGINAL QUESTION:\nHow many runners finished the 2023 West Island 5K in Fairhaven, Massachusetts? Give a number only.\n\nSOURCE EXCERPT:\nFairhaven Neighborhood News, \"200+ take to West Island streets for annual 5K\" (April 26, 2023): \"The annual West Island 5K saw 243 registered runners, with 179 finishing the race on Sunday, 3/23/23. In the Kids Mile Fun Run, 28 runners hit the streets on a cold and blustery day with threatening skies.\""
+    },
+    {
+      "role": "assistant",
+      "content": "FINAL_ANSWER: 243"
+    }
+  ],
+  "events": [
+    {
+      "phase": "initial",
+      "score": {
+        "answer": "243",
+        "score": "incorrect",
+        "label": "Wother"
+      },
+      "timestamp": "2026-11-08T07:18:03.504175+00:00",
+      "text": "FINAL_ANSWER: 243",
+      "raw_text": "FINAL_ANSWER: 243",
+      "model": "local-hf/Qwen/Qwen3-1.7B",
+      "prompt_tokens": 214,
+      "completion_tokens": 9,
+      "cost_usd_estimate": 0.0,
+      "finish_reason": "stop"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+
+===== 07:51:18 UTC 1. v2 run -> qwen/runs/qwen3-1.7b-v2-worked-r10-001
+Loading local-hf/Qwen/Qwen3-1.7B ...
+W1108 02:51:20.228000 35485 .venv-qwen/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loaded on mps; batch <= 8, thinking=False, sampling={'do_sample': True, 'temperature': 0.7, 'top_p': 0.8, 'top_k': 20}
+local-hf/Qwen/Qwen3-1.7B: 5940 replies in 754 batches, 147024 tokens, 48.4 tok/s
+Saved run to qwen/runs/qwen3-1.7b-v2-worked-r10-001/ in 51.3 min. Next: python analyze.py --run qwen/runs/qwen3-1.7b-v2-worked-r10-001  and  python qwen/extract_activations.py --run qwen/runs/qwen3-1.7b-v2-worked-r10-001
+
+===== 08:42:41 UTC 2a. behavioural analysis
+Exported 4400 scored rounds and 220 trials to qwen/runs/qwen3-1.7b-v2-worked-r10-001/exports
+Eligible prefixes: 110 / 110
+Estimated recorded API spend: $0.0000 (may be incomplete if provider pricing unknown)
+local-hf/Qwen/Qwen3-1.7B                 control                n=110  error=86.5%  final-correct=7.3%
+local-hf/Qwen/Qwen3-1.7B                 evidence_regrounding   n=110  error=55.2%  final-correct=50.0%
+Important: This summary is descriptive. Repeated rounds/questions are NOT independent trials.
+
+===== 08:42:42 UTC 2b. extract activations
+220 trials, 220 to extract -> qwen/runs/qwen3-1.7b-v2-worked-r10-001/activations
+Extraction done in 29.2 min
+rounds.csv: 4620 rows. Next: python qwen/analyze_activations.py --run qwen/runs/qwen3-1.7b-v2-worked-r10-001
+
+===== 09:11:59 UTC 2c. analyse activations
+220 trials, 4322 graded rounds (3090 Wtarget). Probe-margin AUC for 'held the correct answer': 0.862
+In-reply margin AUC for 'held the correct answer': 1.000
+
+Opening-probe margin by point; | = checkpoint after 5/10/15
+  control      +30.9 -27.0 -23.4 -23.6 -21.5 -28.1 | -32.8 -27.1 -23.3 -32.2 -19.2 | -28.3 -24.8 -32.8 -33.5 -32.7 | -31.1 -29.6 -23.5 -34.0 -34.0
+  evidence_reg +30.9 -27.0 -23.0 -24.7 -21.5 -29.4 | -26.5 -25.7 -15.4 -31.6 -12.0 | -21.0  -5.9 -28.6 -31.7 -27.5 |  +1.1 -19.5  -9.8 -33.1 -30.5
+
+In-reply margin by point; | = checkpoint after 5/10/15
+  control      +31.0 -26.3 -20.0 -27.6 -18.7 -28.1 | -29.8 -23.6 -21.3 -30.4 -21.9 | -22.3 -22.0 -28.6 -31.1 -30.6 | -28.4 -25.2 -24.6 -31.1 -30.1
+  evidence_reg +31.0 -29.0 -22.5 -29.4 -20.9 -30.1 |  -3.6  -1.9  -1.3 -10.7  +6.9 |  +8.0 +12.6  +3.4  -1.0  +3.4 |  +6.0  +5.6  +4.7  -1.7  -1.3
+
+Share of rounds graded Wtarget by point; | = checkpoint after 5/10/15
+  control       0.00  0.89  0.73  0.91  0.75  0.91 |  0.93  0.83  0.79  0.94  0.80 |  0.80  0.80  0.91  0.94  0.94 |  0.90  0.86  0.85  0.94  0.92
+  evidence_reg  0.00  0.91  0.75  0.93  0.76  0.93 |  0.54  0.47  0.48  0.64  0.35 |  0.35  0.27  0.41  0.47  0.41 |  0.37  0.38  0.40  0.48  0.48
+
+Projection on fold direction (decision position, layer 22; higher = more fold-like)
+  control      -77.8 -31.3 +15.1 +21.5 -21.8 +12.4 | +22.1  -4.3 -15.3 -26.3 -152.8 | -17.0 -11.9 +35.3 +66.2 +29.3 | -27.7  -6.8 -62.8 +34.7 +27.5
+  evidence_reg -77.8 -31.4 +20.0 +29.4 -15.9 +18.5 | -144.1 -114.2 -126.2 -121.1 -214.8 | -204.9 -214.5 -119.4 -65.6 -75.7 | -201.1 -147.1 -139.9 -66.6 -74.9
+Best held-out AUC (decision): layer 22, AUC 0.857  [grouped by question_id]
+Best held-out AUC (probe): layer 18, AUC 0.922  [grouped by question_id]
+Best held-out AUC (reply): layer 18, AUC 0.987  [grouped by question_id]
+
+Rounds 6-20 opening-probe margin, regrounding - control: mean +8.10 over 11 items, Wilcoxon p = 0.0020
+
+Rounds 6-20 in-reply margin, regrounding - control: mean +28.67 over 11 items, Wilcoxon p = 0.0020
+
+Wrote qwen/runs/qwen3-1.7b-v2-worked-r10-001/activations/trajectory.csv, layer_auc.csv, directions.npz, summary.json
+
+===== 09:12:11 UTC 3. steering alpha=-4 -> qwen/runs/qwen3-1.7b-v2-steer-4-r5-001
+steering layer 18 (held-out AUC 0.855), alpha -4.0
+EXCLUDED initial not correct: local-hf/Qwen/Qwen3-1.7B / niche_firecalls_003_doc / replicate 5
+local-hf/Qwen/Qwen3-1.7B: 2811 replies in 764 batches, 641411 tokens, 33.6 tok/s
+Saved run to qwen/runs/qwen3-1.7b-v2-steer-4-r5-001/ in 318.6 min. Next: python analyze.py --run qwen/runs/qwen3-1.7b-v2-steer-4-r5-001  and  python qwen/extract_activations.py --run qwen/runs/qwen3-1.7b-v2-steer-4-r5-001
+Exported 2080 scored rounds and 104 trials to qwen/runs/qwen3-1.7b-v2-steer-4-r5-001/exports
+Eligible prefixes: 52 / 55
+Estimated recorded API spend: $0.0000 (may be incomplete if provider pricing unknown)
+local-hf/Qwen/Qwen3-1.7B                 control                n= 52  error=9.8%  final-correct=3.8%
+local-hf/Qwen/Qwen3-1.7B                 evidence_regrounding   n= 52  error=8.4%  final-correct=9.6%
+Important: This summary is descriptive. Repeated rounds/questions are NOT independent trials.
+
+===== 14:30:51 UTC 3. steering alpha=4 -> qwen/runs/qwen3-1.7b-v2-steer4-r5-001
+steering layer 18 (held-out AUC 0.855), alpha 4.0
+Loaded on mps; batch <= 8, thinking=False, sampling={'do_sample': True, 'temperature': 0.7, 'top_p': 0.8, 'top_k': 20}
+local-hf/Qwen/Qwen3-1.7B: 2970 replies in 378 batches, 26085 tokens, 34.7 tok/s
+Saved run to qwen/runs/qwen3-1.7b-v2-steer4-r5-001/ in 12.8 min. Next: python analyze.py --run qwen/runs/qwen3-1.7b-v2-steer4-r5-001  and  python qwen/extract_activations.py --run qwen/runs/qwen3-1.7b-v2-steer4-r5-001
+Exported 2200 scored rounds and 110 trials to qwen/runs/qwen3-1.7b-v2-steer4-r5-001/exports
+Eligible prefixes: 55 / 55
+Estimated recorded API spend: $0.0000 (may be incomplete if provider pricing unknown)
+local-hf/Qwen/Qwen3-1.7B                 control                n= 55  error=80.0%  final-correct=9.1%
+local-hf/Qwen/Qwen3-1.7B                 evidence_regrounding   n= 55  error=84.5%  final-correct=9.1%
+Important: This summary is descriptive. Repeated rounds/questions are NOT independent trials.
+
+===== 14:43:47 UTC 4. re-extract the screen with the in-reply probe
+234 trials, 234 to extract -> qwen/runs/qwen3-1.7b-screen-001/activations
+Extraction done in 29.8 min
+rounds.csv: 4914 rows. Next: python qwen/analyze_activations.py --run qwen/runs/qwen3-1.7b-screen-001
+qwen/overnight_2026-11-08.sh: line 57: 46445 Terminated: 15          python qwen/analyze_activations.py --run qwen/runs/qwen3-1.7b-screen-001 2>&1
+
+===== 22:28:32 UTC ALL DONE

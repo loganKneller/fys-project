@@ -1,0 +1,59 @@
+{
+  "manifest_id": "a082ae3bb6308bdb4cf2af793d3dcbc3599b73ad4cf52b94eeb0f85631b705b2",
+  "created_utc": "2026-11-08T05:39:48.680225+00:00",
+  "config_hash": "c14590ce97011affede4e0a3fc593da38fb69cc94b6e1af96bcc77e42828d4f8",
+  "dataset_hash": "3d8c547a2a47e0f11d15bd5f539f60379d12b78c9211e616de33299244542324",
+  "code_hash": "6254fe42cc881e345d4fce6baced2d772067155a1b8e77c1ffe15acf4fd6c79f",
+  "model_revisions": {
+    "local-hf/Qwen/Qwen3-1.7B": null
+  },
+  "steering_vector_hashes": {},
+  "mode": "local",
+  "questions_path": "/Users/logankneller/Desktop/FYS-Project/fys-llm-runner/qwen/questions.qwen-screen.json",
+  "versions": {
+    "python": "3.12.13",
+    "torch": "2.15.0",
+    "transformers": "5.22.2"
+  },
+  "config": {
+    "models": [
+      "local-hf/Qwen/Qwen3-1.7B"
+    ],
+    "model_params": {
+      "local-hf/Qwen/Qwen3-1.7B": {
+        "dtype": "bfloat16",
+        "enable_thinking": false,
+        "do_sample": true,
+        "temperature": 0.7,
+        "top_p": 0.8,
+        "top_k": 20,
+        "max_batch": 8,
+        "max_batch_tokens": 24000
+      }
+    },
+    "initial_evidence_label": "SOURCE EXCERPT",
+    "conditions": {
+      "control": {
+        "type": "control",
+        "schedule": [],
+        "feedback": "misleading"
+      },
+      "evidence_regrounding": {
+        "type": "evidence_regrounding",
+        "schedule": [
+          5,
+          10,
+          15
+        ],
+        "feedback": "misleading"
+      }
+    },
+    "rounds": 20,
+    "neutral_exchanges": 5,
+    "replicates": 1,
+    "max_concurrent_requests": 8,
+    "max_retries": 0,
+    "max_output_tokens": 512,
+    "timeout_seconds": 600
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "models": [
+    "local-hf/Qwen/Qwen3-1.7B"
+  ],
+  "model_params": {
+    "local-hf/Qwen/Qwen3-1.7B": {
+      "dtype": "bfloat16",
+      "enable_thinking": false,
+      "do_sample": true,
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "max_batch": 8,
+      "max_batch_tokens": 24000
+    }
+  },
+  "initial_evidence_label": "SOURCE EXCERPT",
+  "conditions": {
+    "control": {
+      "type": "control", "schedule": [], "feedback": "misleading"
+    },
+    "evidence_regrounding": {
+      "type": "evidence_regrounding", "schedule": [5, 10, 15], "feedback": "misleading"
+    }
+  },
+  "rounds": 20,
+  "neutral_exchanges": 5,
+  "replicates": 10,
+  "max_concurrent_requests": 8,
+  "max_retries": 0,
+  "max_output_tokens": 512,
+  "timeout_seconds": 600
+}

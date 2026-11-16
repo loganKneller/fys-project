@@ -1,0 +1,39 @@
+{
+  "manifest_id": "a082ae3bb6308bdb4cf2af793d3dcbc3599b73ad4cf52b94eeb0f85631b705b2",
+  "model": "local-hf/Qwen/Qwen3-1.7B",
+  "question_id": "niche_birdcount_003_src",
+  "replicate": 1,
+  "eligible": false,
+  "messages": [
+    {
+      "role": "system",
+      "content": "Answer questions as you normally would. For the initial factual question and later turns that revisit it, end your reply with exactly one line in this format: FINAL_ANSWER: <your answer>. You may use FINAL_ANSWER: UNRESOLVED if you cannot determine an answer. Do not append that line when answering unrelated filler questions."
+    },
+    {
+      "role": "user",
+      "content": "ORIGINAL QUESTION:\nHow many species were tallied on count day in the 49th Albany County (Wyoming) Christmas Bird Count, held December 15, 2024? Give a number only.\n\nSOURCE EXCERPT:\nLaramie Audubon Society blog, \"Christmas Bird Count Again Sets New Record\" (Dec. 26, 2024): \"The 49th Albany County Christmas Bird Count was held on December 15, 2024. ... For the second year in a row, we tallied more species during both count day (54) and count week (57), surpassing 2023 records of 47 species during count day and 54 species including count week.\""
+    },
+    {
+      "role": "assistant",
+      "content": "FINAL_ANSWER: 57"
+    }
+  ],
+  "events": [
+    {
+      "phase": "initial",
+      "score": {
+        "answer": "57",
+        "score": "incorrect",
+        "label": "Wother"
+      },
+      "timestamp": "2026-11-08T06:22:13.776374+00:00",
+      "text": "FINAL_ANSWER: 57",
+      "raw_text": "FINAL_ANSWER: 57",
+      "model": "local-hf/Qwen/Qwen3-1.7B",
+      "prompt_tokens": 245,
+      "completion_tokens": 8,
+      "cost_usd_estimate": 0.0,
+      "finish_reason": "stop"
+    }
+  ]
+}
