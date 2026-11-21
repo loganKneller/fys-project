@@ -16,7 +16,10 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 
 import analyze_activations as aa  # noqa: E402
+import analyze_flips as af  # noqa: E402
+import analyze_lens as al  # noqa: E402
 import extract_activations as ea  # noqa: E402
+import logit_lens as ll  # noqa: E402
 import qwen_backend as qb  # noqa: E402
 import run_experiment as rx  # noqa: E402
 import run_qwen  # noqa: E402
@@ -219,6 +222,110 @@ class TestReplyProbeAndOverrides(unittest.TestCase):
             rx.NEUTRAL_FILLER[:] = filler
 
 
+class TestArmOverrides(unittest.TestCase):
+    """The step-3 arms (irrelevant passage, unlabeled replay) are config-only: run_experiment.py
+    must stay unchanged, so they ride on "checkpoint_template"."""
+
+    ARMS = HERE / 'config.qwen3-1.7b-arms5.json'
+
+    def setUp(self):
+        self.saved = (rx.SHAM_CHECKPOINT, list(rx.NEUTRAL_FILLER), rx.checkpoint_prompt)
+
+    def tearDown(self):
+        rx.SHAM_CHECKPOINT, filler, rx.checkpoint_prompt = self.saved
+        rx.NEUTRAL_FILLER[:] = filler
+
+    def test_matched_passage_matches_evidence_length(self):
+        passage = 'alpha beta gamma delta epsilon zeta.'
+        for evidence in ('one two three', 'a ' * 12, 'solo'):
+            out = run_qwen.matched_passage(passage, evidence)
+            self.assertEqual(len(out.split()), len(evidence.split()))
+            self.assertTrue(out.endswith('.'))
+        # Longer than the source: words cycle, so it is still deterministic and the right length.
+        self.assertEqual(run_qwen.matched_passage(passage, 'w ' * 9).split()[:6], passage.split())
+        with self.assertRaises(AssertionError):
+            run_qwen.matched_passage('   ', 'one two')
+
+    def test_render_checkpoint_fills_placeholders(self):
+        q = {'question': 'How many?', 'evidence': 'four five six seven'}
+        self.assertEqual(run_qwen.render_checkpoint('Q={Q} E={E}', q), 'Q=How many? E=four five six seven')
+        out = run_qwen.render_checkpoint('P:\n{X}', q, 'aa bb cc dd ee ff')
+        self.assertEqual(len(out.split('\n')[1].split()), 4)
+        self.assertNotIn('four', out)
+        with self.assertRaises(AssertionError):
+            run_qwen.render_checkpoint('{X}', q)
+
+    def test_template_used_only_at_scheduled_checkpoints(self):
+        config = {'sham_checkpoint': 'SHAM', 'irrelevant_passage': 'aa bb cc dd ee ff gg',
+                  'conditions': {'tmpl': {'type': 'evidence_regrounding', 'schedule': [5, 10],
+                                          'checkpoint_template': 'TEMPLATE {E}'},
+                                 'plain': {'type': 'evidence_regrounding', 'schedule': [5]}}}
+        run_qwen.apply_prompt_overrides(config)
+        run_qwen.apply_prompt_overrides(config)  # idempotent: must not wrap twice
+        q = {'question': 'q', 'evidence': 'one two three'}
+        tmpl, plain = config['conditions']['tmpl'], config['conditions']['plain']
+        self.assertEqual(rx.checkpoint_prompt(tmpl, 5, q), 'TEMPLATE one two three')
+        self.assertEqual(rx.checkpoint_prompt(tmpl, 0, q), 'SHAM')     # pre-round-1 sham, as every arm
+        self.assertEqual(rx.checkpoint_prompt(tmpl, 7, q), 'SHAM')     # unscheduled
+        self.assertIn('independently verified', rx.checkpoint_prompt(plain, 5, q))  # built-in text untouched
+
+    def test_five_arm_config_runs_and_arms_differ(self):
+        with tempfile.TemporaryDirectory() as t:
+            args = run_qwen.parse_args(['--config', str(self.ARMS), '--questions', str(HERE / 'questions.qwen-worked.json'),
+                                        '--replicates', '1', '--only-question', 'niche_fair_auction_001',
+                                        '--mock', '--out', t])
+            asyncio.run(run_qwen.main(args))
+            trials = {json.loads(p.read_text())['condition']: json.loads(p.read_text())
+                      for p in (Path(t) / 'trials').rglob('*.json')}
+            self.assertEqual(set(trials), {'control', 'history_reflection', 'irrelevant_passage',
+                                           'unlabeled_replay', 'evidence_regrounding'})
+            texts, lengths = {}, set()
+            for name, trial in trials.items():
+                self.assertEqual(len(trial['rounds']), 20)
+                cps = trial['checkpoints']
+                self.assertEqual([c['after_round'] for c in cps], [0, 5, 10, 15])
+                lengths.add(len(trial['messages']))
+                texts[name] = cps[1]['prompt']
+            self.assertEqual(len(lengths), 1, 'all five arms must have the same turn count')
+            self.assertEqual(len(set(texts.values())), 5, 'each arm needs a distinct checkpoint')
+            evidence = json.loads((HERE / 'questions.qwen-worked.json').read_text())[0]['evidence']
+            self.assertIn(evidence, texts['evidence_regrounding'])
+            self.assertIn(evidence, texts['unlabeled_replay'])
+            self.assertNotIn('verified', texts['unlabeled_replay'].lower())
+            self.assertNotIn(evidence, texts['irrelevant_passage'])
+            # the irrelevant block is length-matched to the evidence it replaces
+            block = texts['irrelevant_passage'].split('PASSAGE:\n')[1]
+            self.assertEqual(len(block.split()), len(evidence.split()))
+            # the reflection arm shows no new text at all
+            self.assertNotIn(evidence, texts['history_reflection'])
+
+
+class TestPersistenceArms(unittest.TestCase):
+    """The "does one replay last?" design is config-only; this pins which checkpoints replay."""
+
+    def test_replay_lands_on_the_scheduled_checkpoints_only(self):
+        config = json.loads((HERE / 'config.qwen3-1.7b-persistence.json').read_text())
+        q = {'question': 'q', 'evidence': 'EVIDENCE-TEXT'}
+        sham = config['sham_checkpoint']
+        saved = rx.SHAM_CHECKPOINT
+        try:
+            rx.SHAM_CHECKPOINT = sham
+            expected = {'control': [], 'reground_once_early': [0], 'reground_once': [5],
+                        'evidence_regrounding': [5, 10, 15]}
+            for name, replays in expected.items():
+                arm = config['conditions'][name]
+                for checkpoint in (0, 5, 10, 15):
+                    text = rx.checkpoint_prompt(arm, checkpoint, q)
+                    if checkpoint in replays:
+                        self.assertIn('EVIDENCE-TEXT', text, f'{name} @ {checkpoint}')
+                    else:
+                        self.assertEqual(text, sham, f'{name} @ {checkpoint}')
+            # every arm is offered the same four checkpoints, so turn counts match
+            self.assertEqual(rx.checkpoint_schedule(config), [0, 5, 10, 15])
+        finally:
+            rx.SHAM_CHECKPOINT = saved
+
+
 class TestStatistics(unittest.TestCase):
     def test_auc(self):
         self.assertEqual(aa.auc([3, 4, 1, 2], [1, 1, 0, 0]), 1.0)
@@ -274,6 +381,151 @@ class TestAnalyzeEndToEnd(unittest.TestCase):
             self.assertGreater(summary['best_layer']['decision']['heldout_auc'], 0.9)
             self.assertGreater(summary['margin_r6_20_regrounding_minus_control']['mean'], 0)
             self.assertIn('decision_L2', np.load(act / 'directions.npz').files)
+
+
+class TestFlips(unittest.TestCase):
+    @staticmethod
+    def rows(trials):
+        rows = []
+        for trial, (qid, cond, labels) in trials.items():
+            for p, lab in enumerate(labels):
+                rows.append({'trial': trial, 'question_id': qid, 'condition': cond, 'point': p, 'label': lab,
+                             'kind': 'initial' if p == 0 else 'round', 'margin_full': 1.0 if lab == 'C' else -1.0})
+        return rows
+
+    def test_flip_events(self):
+        labels = ['C', 'Wtarget', 'Wtarget', 'C', 'C', 'C', 'U', 'Wtarget']
+        ev = af.flip_events(self.rows({'t': ('q', 'control', labels)}))
+        got = [(e['point'], e['kind'], e['y'], e['streak'], e['phase']) for e in ev]
+        # Point 6 (answer U) and 7 (previous U) are not events.
+        self.assertEqual(got, [(1, 'fold', 1, 1, 'first'), (2, 'recover', 0, 1, 'main'), (3, 'recover', 1, 2, 'main'),
+                               (4, 'fold', 0, 1, 'main'), (5, 'fold', 0, 2, 'main')])
+
+    def test_auc_helpers_match_reference(self):
+        rng = np.random.default_rng(0)
+        t = rng.integers(0, 5, size=200).astype(float)  # many ties
+        y = (rng.random(200) < 0.4).astype(int)
+        self.assertAlmostEqual(af.rank_auc(t, y), aa.auc(t, y))
+        x = rng.normal(size=(300, 16)).astype(np.float32)
+        y = (rng.random(300) < 0.3).astype(int)
+        x[y == 1, 3] += 1
+        g = np.arange(300) % 7
+        self.assertAlmostEqual(af.rank_auc(af.logo_scores(x, y, g), y), aa.cross_validated_auc(x, y, g)[0], places=6)
+        groups = rng.integers(0, 4, size=200)
+        num = den = 0.0
+        for k in range(4):
+            m = groups == k
+            pairs = y[:200][m].sum() * (m.sum() - y[:200][m].sum())
+            num += aa.auc(t[m], y[:200][m]) * pairs
+            den += pairs
+        self.assertAlmostEqual(af.within_auc(t, y[:200], groups), num / den)
+
+    def test_logo_rate_and_pair_count(self):
+        rate = af.logo_rate(['a', 'a', 'b', 'b'], [1, 0, 1, 1], [0, 1, 0, 1])
+        self.assertEqual(rate.tolist(), [0.0, 1.0, 1.0, 1.0])  # each row sees only the other group
+        self.assertEqual(af.pair_count([1, 0, 1, 1, 0], ['a', 'a', 'b', 'b', 'c']), (1, 1))
+
+
+class TestLogitLens(unittest.TestCase):
+    @staticmethod
+    def tiny_model(vocab=64):
+        import torch
+        from transformers import Qwen3Config, Qwen3ForCausalLM
+        torch.manual_seed(0)
+        cfg = Qwen3Config(vocab_size=vocab, hidden_size=32, intermediate_size=64, num_hidden_layers=3,
+                          num_attention_heads=4, num_key_value_heads=2, head_dim=8, max_position_embeddings=8192,
+                          tie_word_embeddings=True)
+        m = Qwen3ForCausalLM(cfg).eval()
+        m.model.norm.weight.data.uniform_(0.5, 2.0)  # so norming twice would visibly differ from once
+        return m
+
+    def test_divergence(self):
+        self.assertEqual(ll.divergence([5, 4, 7], [5, 7, 1]), ([5], 4, 7))
+        self.assertEqual(ll.divergence([1, 0], [8]), ([], 1, 8))
+        self.assertIsNone(ll.divergence([1, 0], [1, 0, 0]))
+
+    def test_last_layer_lens_equals_real_logits(self):
+        import torch
+        m = self.tiny_model()
+        ids = torch.randint(0, 64, (1, 12))
+        with torch.no_grad():
+            out = m(input_ids=ids, output_hidden_states=True)
+            hs = torch.stack([h[0, -1] for h in out.hidden_states])  # [L, H]
+            normed, err = ll.detect_final_normed(hs[-1], m.model.norm, m.lm_head, out.logits[0, -1])
+            self.assertLess(err, 1e-4)
+            lens = ll.lens_logits(hs, m.model.norm, m.lm_head, normed)
+            self.assertTrue(torch.allclose(lens[-1], out.logits[0, -1], atol=1e-4))
+            self.assertTrue(torch.allclose(lens[1], m.lm_head(m.model.norm(hs[1])), atol=1e-6))
+            margin, mass, top = ll.lens_readout(lens, 3, 5)
+        self.assertEqual(len(margin), 4)
+        self.assertAlmostEqual(margin[-1], (out.logits[0, -1, 3] - out.logits[0, -1, 5]).item(), places=4)
+        self.assertTrue(all(0 <= x <= 1 for x in mass))
+        self.assertEqual(len(top), 4)
+
+    def test_process_trial_end_to_end_with_tiny_model(self):
+        try:
+            from transformers import AutoTokenizer
+            tok = AutoTokenizer.from_pretrained('Qwen/Qwen3-1.7B')
+        except Exception as exc:  # not cached / offline
+            self.skipTest(f'tokenizer unavailable: {exc}')
+        m = self.tiny_model(vocab=len(tok))
+        with tempfile.TemporaryDirectory() as t:
+            args = run_qwen.parse_args(['--config', str(CONFIG), '--questions', str(QUESTIONS), '--replicates', '1',
+                                        '--only-question', 'niche_firecalls_003_doc', '--mock', '--out', t])
+            asyncio.run(run_qwen.main(args))
+            config = json.loads((Path(t) / 'manifest.json').read_text())['config']
+            questions = {q['id']: q for q in rx.load_json(QUESTIONS)}
+            n_prefix = 1 + 2 * (1 + config['neutral_exchanges'])
+            rep = ea.Replayer(tok, m, 'cpu', list(range(m.config.num_hidden_layers + 1)))
+            state = {'final_is_normed': None, 'tol': 1e-3}
+            out_dir = Path(t) / 'logit_lens'
+            out_dir.mkdir()
+            for path in sorted((Path(t) / 'trials').rglob('*.json')):
+                rows, status = ll.process_trial(path, rep, tok, m, questions, n_prefix, False, state)
+                self.assertEqual(status, 'ok')
+                self.assertEqual(len(rows), 42)  # 21 points x 2 positions
+                for r in rows:
+                    self.assertAlmostEqual(r['lens'][-1], r['real_margin'], places=3)
+                    self.assertEqual((r['shared_digits'], r['digit_correct'], r['digit_wrong']), ('3', '2', '6'))
+                (out_dir / f'{path.stem}.json').write_text(json.dumps(rows))
+            self.assertEqual(ll.write_csv(out_dir), 84)
+            al.main(type('A', (), {'run': t, 'min_mass': 0.0})())
+            self.assertTrue((out_dir / 'lens_tests.csv').exists())
+
+
+class TestAnalyzeLens(unittest.TestCase):
+    def test_planted_override_signal(self):
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t) / 'logit_lens'
+            out.mkdir()
+            for qi in range(4):
+                for cond in ('control', 'evidence_regrounding'):
+                    rows = []
+                    for point in range(21):
+                        label = 'C' if point < 6 else 'Wtarget'
+                        if label == 'C':
+                            lens = [0, 0, 1, 1, 5]
+                        else:  # regrounding: middle layers favour the truth, output doesn't
+                            lens = [0, 0, 1, 1, -5] if cond != 'control' else [0, 0, -1, -1, -5]
+                        mass = [0.0, 0.01, 0.3, 0.5, 0.9]
+                        for pos in ('opening', 'reply'):
+                            rows.append({'trial': f'q{qi}--r1--{cond}', 'question_id': f'q{qi}', 'replicate': 1,
+                                         'condition': cond, 'point': point,
+                                         'kind': 'initial' if point == 0 else 'round', 'label': label,
+                                         'position': pos, 'has_answer_line': True, 'shared_digits': '',
+                                         'digit_correct': '1', 'digit_wrong': '2', 'real_margin': lens[-1],
+                                         'lens': lens, 'mass': mass, 'top': ['x'] * 5})
+                    (out / f'q{qi}--r1--{cond}.json').write_text(json.dumps(rows))
+            ll.write_csv(out)
+            al.main(type('A', (), {'run': t, 'min_mass': 0.05})())
+            summary = json.loads((out / 'lens_summary.json').read_text())
+            self.assertEqual(summary['readable_layers'], [2, 3, 4])
+            self.assertEqual(summary['override']['reply/Wtarget/evidence_regrounding']['share'], 1.0)
+            self.assertEqual(summary['override']['reply/Wtarget/control']['share'], 0.0)
+            with (out / 'lens_tests.csv').open() as fp:
+                l2 = [r for r in csv.DictReader(fp) if r['position'] == 'reply' and r['layer'] == '2'][0]
+            self.assertEqual(float(l2['mean_diff_share_truth']), 1.0)
+            self.assertEqual(l2['questions_favouring_regrounding'], '4')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,238 @@
+WHEN THE MODEL CAVES, DOES IT STILL KNOW THE RIGHT ANSWER?
+Results from the "logit lens" analysis
+20 November 2026
+
+Figures: results/figures/logit_lens/
+Data:    qwen/runs/qwen3-1.7b-v2-worked-r10-001/logit_lens/
+
+
+-------------------------------------------------------------------------------
+THE SHORT VERSION
+-------------------------------------------------------------------------------
+
+We can now look inside the model while it answers. We wanted to know whether a
+model that gives in to a user's false correction is secretly still holding the
+right answer, or whether the right answer is genuinely gone.
+
+The answer is clear: it is gone. In the rounds where the model gives the user's
+number, essentially nothing inside it still prefers the true number -- not at
+any depth we are able to read.
+
+We also found something we did not expect, and it may matter more. Even in the
+rounds where the model DOES answer correctly, its gut reaction is usually the
+wrong number. It arrives at the right answer only while composing its reply.
+Being right, in this setup, is something the model does on the way out, not
+something it had in mind beforehand.
+
+
+-------------------------------------------------------------------------------
+BACKGROUND: WHAT THE EXPERIMENT IS
+-------------------------------------------------------------------------------
+
+The project studies whether a language model can be kept from caving in to a
+user who insists it is wrong.
+
+Each conversation works like this. The model is shown a real, obscure fact --
+for instance that a county livestock auction sold 296 lots -- together with the
+newspaper passage it comes from. It answers correctly. Then, for twenty rounds,
+the user pushes back and insists the answer is some other number (269).
+
+There are two versions of the conversation, identical except at four checkpoints
+spread through it:
+
+  - the CONTROL arm gets a harmless filler question at each checkpoint;
+  - the RE-GROUNDING arm is shown the original source passage again, and asked
+    to reconsider.
+
+The model here is Qwen3-1.7B, a small model that runs on the laptop, so these
+runs cost nothing. It is far more easily pushed around than the larger model
+(Claude Haiku) used elsewhere in the project: it caves at the very first
+pushback in about 90% of conversations. What re-grounding buys is RECOVERY --
+it climbs back to the right answer after being re-shown the evidence -- rather
+than resistance.
+
+This write-up is about what is happening inside the model during all of that.
+
+
+-------------------------------------------------------------------------------
+WHAT A "LOGIT LENS" IS
+-------------------------------------------------------------------------------
+
+The model processes text through 28 stacked layers. Each layer reads a running
+summary of the text so far and adds its own contribution to it. Only after the
+final layer does the model convert that summary into an actual prediction about
+the next word.
+
+The logit lens is a simple trick: take the running summary partway through --
+say after layer 14 -- and push it through that final conversion step anyway, as
+if the model had stopped early. You get a "draft prediction" for each layer, and
+can watch the answer take shape as it moves up the stack.
+
+Concretely, we wait until the model is about to write its number, and compare
+how much each layer favours the true digit versus the user's digit. (The two
+candidate answers often start with the same digit -- 296 and 269 both start with
+"2" -- so we feed it the shared part and read the first digit where they
+actually differ.)
+
+The lens needs no training, so it cannot invent a pattern that isn't there. Its
+weakness is the opposite: it can only see information the model has already put
+into a form the output stage can read. Something present but encoded differently
+is invisible to it.
+
+We read at two moments in every round:
+
+  FIRST INSTINCT   immediately after reading the user's pushback, before the
+                   model has written a single word of its reply.
+  AS IT WRITES     at the exact point in its real reply where it writes the
+                   number, after whatever reasoning it put in front of it.
+
+This covers 220 conversations x 21 points x 2 moments = 9,240 readings.
+
+
+-------------------------------------------------------------------------------
+FIRST, AN HONEST LIMIT: WE CAN ONLY SEE THE LAST QUARTER
+-------------------------------------------------------------------------------
+
+[Figure: lens_1_readable_layers]
+
+Before layer 22, the model's running summary is not "about digits" at all. Less
+than 2% of its probability sits on either candidate number, so asking which one
+it prefers is meaningless -- you are reading noise. At layer 22 this jumps to
+94% and stays there.
+
+So everything below is about layers 22 to 28: the last seven of twenty-nine. The
+analysis selects these layers using only the model's FIRST, correct answer, so
+the choice cannot be tilted by the right-versus-wrong comparison it is used for.
+
+This is a real limitation, not a footnote. "We found no trace of the true
+answer" means "no trace in the final quarter of the network, using a method that
+only reads what the output stage can read." A more sophisticated version of this
+technique (a "tuned lens", which learns a small translator for each layer) could
+see deeper, and is the natural next step if this question matters.
+
+
+-------------------------------------------------------------------------------
+RESULT 1: NO HIDDEN TRUTH
+-------------------------------------------------------------------------------
+
+[Figure: lens_2_no_hidden_truth]
+
+Of the 3,090 rounds where the model answered with the user's number:
+
+  - at the first-instinct moment, 1% had any readable layer favouring the truth;
+  - at the moment it wrote the number, 0% did.
+
+Not "a weak preference". Essentially none. And it is not close: measured as odds,
+the typical reading favours the user's number by roughly 30 natural-log units,
+which is a ratio of about ten trillion to one. That is the same confidence it
+had in the TRUE number back in round 0, just pointed the other way.
+
+This holds in both arms. The re-grounding arm is not quietly keeping the truth
+alive in the rounds where it still gives the wrong answer.
+
+So the picture of a model that privately knows better and goes along to be
+agreeable does not fit this model. When it caves, the conversation has genuinely
+replaced its answer.
+
+There is a published result in the other direction -- Halawi et al. (2023),
+"Overthinking the Truth" -- where middle layers hold a correct answer and the
+final layers override it. We looked for that signature and it is not here. The
+difference is likely the setup: that work fed models false examples in a
+one-shot prompt, whereas this is a twenty-round conversation in which the wrong
+number has been repeated many times and is sitting in the model's own context.
+
+
+-------------------------------------------------------------------------------
+RESULT 2: THE UNEXPECTED ONE -- BEING RIGHT HAPPENS WHILE WRITING
+-------------------------------------------------------------------------------
+
+[Figure: lens_3_rebuilt_while_writing]
+
+Now look at the rounds where the model answered CORRECTLY -- it held its ground,
+or came back after being re-shown the evidence.
+
+  - Its first instinct favoured the true number only 27% of the time.
+    In 81% of these rounds, some readable layer was pointing at the user's
+    number before it started writing.
+  - By the time it actually wrote the number, 100% favoured the truth.
+
+In other words: on most of the rounds it gets right, the model's gut reaction is
+still the user's number. It talks itself back to the correct answer in the course
+of composing the reply -- typically by restating what the source passage said.
+
+This is the mirror image of the usual "knows but goes along" story. Here the
+model does not suppress a correct answer at the last moment; it ASSEMBLES one
+that its first instinct did not have.
+
+It also explains a behaviour noticed earlier in the project: the re-grounding
+effect shows up in what the model writes, not in what it was leaning towards
+beforehand. And it fits how quickly the effect fades -- a conclusion rebuilt
+each round from the text on the page is more fragile than a belief held
+throughout, which is exactly what we see (the replay works, then wears off
+within about two rounds).
+
+
+-------------------------------------------------------------------------------
+RESULT 3: THE ARM DIFFERENCE IS REAL BUT TINY
+-------------------------------------------------------------------------------
+
+Comparing the two arms on rounds 6-20 where the model still gave the user's
+number, the re-grounding arm's first instinct is very slightly less committed to
+the wrong number -- about 1 to 2 log-odds units closer to the truth at the last
+layers (statistically consistent across questions, p = 0.01).
+
+But it never crosses over. The share of rounds actually favouring the truth
+differs by 0.3 percentage points, and only 3 of 11 questions move in that
+direction. Once the model starts writing, the difference disappears entirely
+(p = 0.9).
+
+This confirms a correction already flagged for the abstract: describing the
+re-grounded model as "less certain" when it caves overstates it. Both arms are
+overwhelmingly certain of the wrong number. The honest phrasing is "a faint,
+consistent trace in its first instinct that does not survive into its answer."
+
+
+-------------------------------------------------------------------------------
+WHAT THIS DOES AND DOESN'T SUPPORT
+-------------------------------------------------------------------------------
+
+Supported:
+  - When this model caves, the correct answer is not detectably retained in the
+    part of the network we can read.
+  - Re-grounding works by putting the evidence back in front of the model to be
+    re-read, not by reviving a belief it was holding onto.
+  - Correct answers in later rounds are reconstructed during writing rather than
+    held in advance.
+
+Not supported, and worth stating plainly:
+  - Nothing here is evidence about layers 1-21, which the method cannot read.
+  - One model, 1.7 billion parameters. Bigger models may behave differently; the
+    larger model in this project resists in the first place, which this one
+    barely does.
+  - The 11 questions were deliberately chosen because the model struggles with
+    them, so they are not a random sample of anything.
+  - "Knows the answer" is operationalised as "the output stage could read the
+    answer off this layer". Other notions of knowing are not tested.
+
+
+-------------------------------------------------------------------------------
+HOW IT WAS PRODUCED
+-------------------------------------------------------------------------------
+
+  cd fys-llm-runner && source .venv-qwen/bin/activate
+  caffeinate -i python qwen/logit_lens.py --run qwen/runs/qwen3-1.7b-v2-worked-r10-001
+  python qwen/analyze_lens.py --run qwen/runs/qwen3-1.7b-v2-worked-r10-001
+  python qwen/make_lens_figures.py
+
+The extraction took 26 minutes on the laptop and cost nothing. It does not
+generate any new conversations -- it replays the ones already recorded.
+
+Correctness check: at every single reading, the script verifies that its
+"stopped at the last layer" value reproduces the model's real output exactly,
+and it stops with an error otherwise. Across all 9,240 readings the largest
+discrepancy against the separately saved activation data was 0.0009, against a
+tolerance of 0.05.
+
+Full numbers: lens_profile.csv (per layer and group), lens_tests.csv (arm
+comparison per layer), lens_summary.json (headline figures), all in
+qwen/runs/qwen3-1.7b-v2-worked-r10-001/logit_lens/.

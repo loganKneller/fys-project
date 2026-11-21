@@ -62,6 +62,34 @@ Outputs go to `<run>/activations/`:
 - `summary.json`, and `summary.png` if matplotlib is installed.
 - A paired test across items (exact Wilcoxon) of the probe margin in rounds 6–20, regrounding minus control. Rounds 1–5 are identical across arms, as in the Haiku design.
 
+## Answer changes only (`analyze_flips.py`)
+
+```bash
+python qwen/analyze_flips.py --run qwen/runs/<name>          # numpy only, about 8 min with 200 shuffles
+```
+
+Qwen usually repeats its previous answer, so a direction that separates wrong rounds from correct ones mostly reads "what did it say last time". This script compares only rounds that start from the same previous answer: **fold** (C last round, then Wtarget vs C) and **recover** (Wtarget last round, then C vs Wtarget). It reports AUCs at three levels:
+
+- **same round** (the headline): pairs from the same question, arm *and* round. They read identical pushback text and differ only in what the model wrote earlier.
+- **same question**: the same question and arm, any round.
+- **pooled**: everything together.
+
+Baselines include the opening-probe margin, how long the answer has been held, and that round's rate in other questions (pushback wording). A permutation test accounts for picking the best layer. Output: `activations/flips.csv`, `flips_summary.json`.
+
+## Logit lens (`logit_lens.py`, `analyze_lens.py`)
+
+```bash
+caffeinate -i python qwen/logit_lens.py --run qwen/runs/<name>     # loads the model; ~20-30 min for 220 trials
+python qwen/analyze_lens.py --run qwen/runs/<name>                  # numpy only
+```
+
+The question: when Qwen gives the user's number, does any layer still favour the true number? At the point where the two answers first differ (the shared leading digits are forced, e.g. `FINAL_ANSWER: 2` for 296 vs 269), every layer's residual stream goes through the model's final norm and output matrix. That gives `lens_Lkk` = score(correct digit) − score(wrong digit) per layer, a log-odds; positive = truth. `mass_Lkk` is the probability on the two digits; near 0 means that layer's reading is noise.
+
+- It's read at two positions: **opening** (first instinct, the same place as the opening probe) and **reply** (inside the model's actual reply, where it wrote its answer).
+- The last layer must equal the model's real output. That's asserted at every position, and checked against `activations/rounds.csv` at the end. A difference above 0.05 is flagged.
+- `analyze_lens.py` picks "readable" layers from the initial answer only (median mass ≥ `--min-mass`, default 0.05), so the choice can't bias the C/W comparison.
+- It reports the share of readings favouring the truth by layer and group, an "override" rate (Wtarget rounds where an earlier readable layer favoured the truth), and a per-layer regrounding-vs-control test on rounds 6–20 graded Wtarget.
+
 ## Steering (causal test)
 
 To test whether the fold direction causes folding, add it during generation. In a copy of the config, add to the model's `model_params`:
@@ -95,5 +123,8 @@ To test whether the fold direction causes folding, add it during generation. In 
 | `config.qwen3-1.7b.json` | The Haiku pilot design (control vs evidence_regrounding, 20 rounds, checkpoints after 5/10/15, `SOURCE EXCERPT` label) with Qwen settings |
 | `extract_activations.py` | Trial replay: hidden states and probe margins |
 | `analyze_activations.py` | Trajectories, fold direction by layer, steering vectors, paired test |
+| `analyze_flips.py` | Predicting answer *changes* from the pre-reply state, against baselines (numpy only) |
+| `logit_lens.py` | Trial replay: per-layer logit-lens reading of correct vs wrong digit (loads the model) |
+| `analyze_lens.py` | Logit-lens profiles, override rates, regrounding-vs-control per layer (numpy only) |
 | `questions.qwen-screen.json` | Screening set: all 117 batch-2 items plus the 9 original niche items |
-| `tests/test_qwen.py` | Unit tests (no model needed) |
+| `tests/test_qwen.py` | Unit tests (no model weights needed; one test builds a tiny random Qwen3 in memory and uses the cached tokenizer) |

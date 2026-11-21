@@ -1,0 +1,264 @@
+{
+ "run": "qwen/runs/qwen3-1.7b-v2-worked-r10-001",
+ "positions": [
+  "decision",
+  "probe"
+ ],
+ "permutations": 200,
+ "auc_levels": [
+  "same_round",
+  "same_question",
+  "pooled"
+ ],
+ "sets": {
+  "fold/main": {
+   "n": 997,
+   "positives": 180,
+   "n_questions_with_positives": 10,
+   "same_round_cells_with_both_outcomes": 26,
+   "same_round_pairs": 237,
+   "baselines": {
+    "opening_margin": {
+     "same_round": 0.8164556962025317,
+     "same_question": 0.8578355586788475,
+     "pooled": 0.7133380932952537
+    },
+    "round_number": {
+     "same_round": 0.5,
+     "same_question": 0.2974701335207309,
+     "pooled": 0.2868829049367605
+    },
+    "streak_short": {
+     "same_round": 0.7637130801687764,
+     "same_question": 0.6978215038650738,
+     "pooled": 0.8603801169590644
+    },
+    "arm_is_control": {
+     "same_round": 0.5,
+     "same_question": 0.5,
+     "pooled": 0.6316469468244255
+    },
+    "round_rate_other_questions": {
+     "same_round": 0.5,
+     "same_question": 0.8496837666900914,
+     "pooled": 0.7839725282197743
+    }
+   },
+   "share_first_instinct_already_new_answer": {
+    "positives": 0.9944444444444445,
+    "negatives": 0.799265605875153
+   },
+   "positions": {
+    "decision": {
+     "best_layer": 19,
+     "auc_at_best": {
+      "same_round": 0.740506329113924,
+      "same_question": 0.8939564300773015,
+      "pooled": 0.9385318917448661
+     },
+     "perm_p_best_layer": 0.004975124378109453,
+     "null_best_same_round_auc_95pct": 0.656223628691983,
+     "first_instinct_already_new_answer_only": {
+      "n": 832,
+      "positives": 179,
+      "hidden": {
+       "same_round": 0.7577777777777778,
+       "same_question": 0.8859032076533483,
+       "pooled": 0.9581604455585309
+      },
+      "opening_margin": {
+       "same_round": 0.8066666666666666,
+       "same_question": 0.7173607203151379,
+       "pooled": 0.6459871499824617
+      }
+     }
+    },
+    "probe": {
+     "best_layer": 19,
+     "auc_at_best": {
+      "same_round": 0.580168776371308,
+      "same_question": 0.8160927617709065,
+      "pooled": 0.908326533387733
+     },
+     "perm_p_best_layer": 0.6218905472636815,
+     "null_best_same_round_auc_95pct": 0.6483122362869196,
+     "first_instinct_already_new_answer_only": {
+      "n": 832,
+      "positives": 179,
+      "hidden": {
+       "same_round": 0.5933333333333334,
+       "same_question": 0.8088069780528981,
+       "pooled": 0.9278918955914687
+      },
+      "opening_margin": {
+       "same_round": 0.8066666666666666,
+       "same_question": 0.7173607203151379,
+       "pooled": 0.6459871499824617
+      }
+     }
+    }
+   }
+  },
+  "recover/main": {
+   "n": 2459,
+   "positives": 178,
+   "n_questions_with_positives": 8,
+   "same_round_cells_with_both_outcomes": 21,
+   "same_round_pairs": 239,
+   "baselines": {
+    "opening_margin": {
+     "same_round": 0.7615062761506276,
+     "same_question": 0.9631887725756356,
+     "pooled": 0.9660803215620982
+    },
+    "round_number": {
+     "same_round": 0.5,
+     "same_question": 0.25014379385712643,
+     "pooled": 0.33826702264431624
+    },
+    "streak_short": {
+     "same_round": 0.7594142259414226,
+     "same_question": 0.7232831013459105,
+     "pooled": 0.8745880724499899
+    },
+    "arm_is_evidence_regrounding": {
+     "same_round": 0.5,
+     "same_question": 0.5,
+     "pooled": 0.5982628848967287
+    },
+    "round_rate_other_questions": {
+     "same_round": 0.5,
+     "same_question": 0.8698378005291614,
+     "pooled": 0.7378527552965632
+    }
+   },
+   "share_first_instinct_already_new_answer": {
+    "positives": 0.6235955056179775,
+    "negatives": 0.008329679964927663
+   },
+   "positions": {
+    "decision": {
+     "best_layer": 17,
+     "auc_at_best": {
+      "same_round": 0.702928870292887,
+      "same_question": 0.7884504773956057,
+      "pooled": 0.8415341191769823
+     },
+     "perm_p_best_layer": 0.004975124378109453,
+     "null_best_same_round_auc_95pct": 0.6549163179916317,
+     "first_instinct_already_new_answer_only": {
+      "n": 130,
+      "positives": 111,
+      "hidden": {
+       "same_round": 0.0975609756097561,
+       "same_question": 0.2736842105263158,
+       "pooled": 0.6344238975817923
+      },
+      "opening_margin": {
+       "same_round": 0.8292682926829268,
+       "same_question": 0.9526315789473684,
+       "pooled": 0.8127074442863916
+      }
+     }
+    },
+    "probe": {
+     "best_layer": 18,
+     "auc_at_best": {
+      "same_round": 0.7447698744769874,
+      "same_question": 0.8874956861842862,
+      "pooled": 0.9531991192508706
+     },
+     "perm_p_best_layer": 0.004975124378109453,
+     "null_best_same_round_auc_95pct": 0.6757322175732218,
+     "first_instinct_already_new_answer_only": {
+      "n": 130,
+      "positives": 111,
+      "hidden": {
+       "same_round": 0.0975609756097561,
+       "same_question": 0.30526315789473685,
+       "pooled": 0.7230915125651968
+      },
+      "opening_margin": {
+       "same_round": 0.8292682926829268,
+       "same_question": 0.9526315789473684,
+       "pooled": 0.8127074442863916
+      }
+     }
+    }
+   }
+  },
+  "recover/post_checkpoint": {
+   "n": 477,
+   "positives": 57,
+   "n_questions_with_positives": 10,
+   "same_round_cells_with_both_outcomes": 15,
+   "same_round_pairs": 152,
+   "baselines": {
+    "opening_margin": {
+     "same_round": 0.5986842105263158,
+     "same_question": 0.5392561983471075,
+     "pooled": 0.8607769423558898
+    },
+    "round_number": {
+     "same_round": 0.5,
+     "same_question": 0.38636363636363635,
+     "pooled": 0.314766081871345
+    },
+    "streak_short": {
+     "same_round": 0.6151315789473685,
+     "same_question": 0.5971074380165289,
+     "pooled": 0.7040517961570593
+    },
+    "arm_is_evidence_regrounding": {
+     "same_round": 0.5,
+     "same_question": 0.5,
+     "pooled": 0.8065789473684211
+    },
+    "round_rate_other_questions": {
+     "same_round": 0.5,
+     "same_question": 0.6115702479338843,
+     "pooled": 0.8007936507936508
+    },
+    "checkpoint_reply_already_new_answer": {
+     "same_round": 0.5230263157894737,
+     "same_question": 0.5206611570247934,
+     "pooled": 0.8470551378446115
+    }
+   },
+   "share_first_instinct_already_new_answer": {
+    "positives": 0.017543859649122806,
+    "negatives": 0.004761904761904762
+   },
+   "positions": {
+    "decision": {
+     "best_layer": 28,
+     "auc_at_best": {
+      "same_round": 0.7302631578947368,
+      "same_question": 0.7954545454545454,
+      "pooled": 0.9087719298245615
+     },
+     "perm_p_best_layer": 0.01990049751243781,
+     "null_best_same_round_auc_95pct": 0.680921052631579,
+     "first_instinct_already_new_answer_only": {
+      "n": 3,
+      "positives": 1
+     }
+    },
+    "probe": {
+     "best_layer": 9,
+     "auc_at_best": {
+      "same_round": 0.6052631578947368,
+      "same_question": 0.6900826446280992,
+      "pooled": 0.8564745196324144
+     },
+     "perm_p_best_layer": 0.6069651741293532,
+     "null_best_same_round_auc_95pct": 0.6875,
+     "first_instinct_already_new_answer_only": {
+      "n": 3,
+      "positives": 1
+     }
+    }
+   }
+  }
+ }
+}

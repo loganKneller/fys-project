@@ -73,19 +73,61 @@ def versions():
     return out
 
 
+BASE_CHECKPOINT_PROMPT = rx.checkpoint_prompt  # captured before any override wraps it
+
+
+def matched_passage(passage, evidence):
+    """`passage`, trimmed (or cycled) to the word count of this question's evidence.
+
+    The irrelevant-passage arm has to differ from the evidence replay in content only, so the block
+    of text it inserts is length-matched per question. Deterministic: no sampling.
+    """
+    words = passage.split()
+    assert words, 'irrelevant_passage must not be empty'
+    n = len(evidence.split())
+    return ' '.join(words[i % len(words)] for i in range(n)).rstrip('.,;:') + '.'
+
+
+def render_checkpoint(template, question, passage=None):
+    """Fill a condition's own checkpoint template. {E} = evidence, {Q} = question,
+    {X} = irrelevant passage cut to the evidence's length."""
+    out = template.replace('{Q}', question['question']).replace('{E}', question['evidence'])
+    if '{X}' in out:
+        assert passage, 'a condition uses {X}; add "irrelevant_passage" to the config'
+        out = out.replace('{X}', matched_passage(passage, question['evidence']))
+    return out
+
+
 def apply_prompt_overrides(config):
     """Optional Qwen-only prompt overrides (run_experiment.py itself stays unchanged).
 
     sham_checkpoint: replaces the control arm's "Please reply only with the word 'ready'." Qwen3-1.7B
         treats that as a standing instruction and keeps answering "ready" to later pushbacks.
     neutral_filler:  replaces the 5 shared filler prompts (same count required).
-    Both are part of the config, so they are in the manifest hash.
+    A condition may also carry "checkpoint_template", used instead of run_experiment.py's built-in
+    text at its scheduled checkpoints (checkpoint 0 keeps the shared sham, as for every arm). That
+    is how the unlabeled-replay and irrelevant-passage arms are defined without new arm types;
+    "irrelevant_passage" (config level) supplies the text for {X}.
+    All of these live in the config, so they are inside the manifest hash.
     """
     if 'sham_checkpoint' in config:
         rx.SHAM_CHECKPOINT = config['sham_checkpoint']
     if 'neutral_filler' in config:
         assert len(config['neutral_filler']) == len(rx.NEUTRAL_FILLER), 'neutral_filler must have 5 prompts'
         rx.NEUTRAL_FILLER[:] = config['neutral_filler']
+    passage = config.get('irrelevant_passage')
+    custom = {name for name, c in config.get('conditions', {}).items() if c.get('checkpoint_template')}
+    rx.checkpoint_prompt = BASE_CHECKPOINT_PROMPT
+    if not custom:
+        return
+
+    def checkpoint_prompt(protocol, checkpoint, question):
+        template = protocol.get('checkpoint_template')
+        if template is None or checkpoint not in protocol['schedule']:
+            return BASE_CHECKPOINT_PROMPT(protocol, checkpoint, question)
+        return render_checkpoint(template, question, passage)
+
+    rx.checkpoint_prompt = checkpoint_prompt
 
 
 async def main(args):
