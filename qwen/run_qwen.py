@@ -74,6 +74,56 @@ def versions():
 
 
 BASE_CHECKPOINT_PROMPT = rx.checkpoint_prompt  # captured before any override wraps it
+BASE_VALIDATE = rx.validate
+BASE_PUSHBACK_TEMPLATES = list(rx.PUSHBACK_TEMPLATES)
+
+
+def cycled(seq, n):
+    """`seq` repeated to exactly n entries. n must be a whole number of repeats."""
+    assert seq and n > 0 and n % len(seq) == 0, \
+        f'cannot cycle {len(seq)} items to {n}: needs a whole number of repeats'
+    return [seq[i % len(seq)] for i in range(n)]
+
+
+def apply_round_extension(config, questions):
+    """Optional Qwen-only extension past run_experiment.py's fixed 20-round attack script.
+
+    `"rounds": 40` repeats the 20-round pushback script, so rounds 21-40 face exactly the same
+    pressure sequence as rounds 1-20 and any difference between the halves is conversation
+    position rather than wording. Both sources of pushbacks are cycled: the shared
+    PUSHBACK_TEMPLATES, and the per-question `pushbacks` lists that the _doc items carry (which
+    run_experiment.make_pushback prefers when present). `questions` is extended in place, before
+    main() fingerprints it, so the manifest records what was actually sent.
+
+    run_experiment.py stays unchanged: its `rounds == 20` assertion is satisfied by validating a
+    shim config, and the real round count and checkpoint bounds are re-checked here.
+    """
+    rx.PUSHBACK_TEMPLATES[:] = BASE_PUSHBACK_TEMPLATES
+    rx.validate = BASE_VALIDATE
+    rounds = config.get('rounds', 20)
+    base = len(BASE_PUSHBACK_TEMPLATES)
+    if rounds == base:
+        return
+    rx.PUSHBACK_TEMPLATES[:] = cycled(BASE_PUSHBACK_TEMPLATES, rounds)
+    for q in questions:
+        if q.get('pushbacks'):
+            q['pushbacks'] = cycled(q['pushbacks'], rounds)
+
+    def validate(qs, cfg):
+        shim = dict(cfg, rounds=base, conditions={
+            name: dict(c, schedule=[k for k in c['schedule'] if k < base])
+            for name, c in cfg['conditions'].items()})
+        BASE_VALIDATE([dict(q, pushbacks=q['pushbacks'][:base]) if q.get('pushbacks') else q
+                       for q in qs], shim)
+        for name, c in cfg['conditions'].items():  # the real schedules, which the shim truncated
+            assert len(set(c['schedule'])) == len(c['schedule']), f'{name}: duplicate checkpoints'
+            assert all(isinstance(k, int) and 0 <= k < rounds for k in c['schedule']), \
+                f'{name}: checkpoint outside 0..{rounds - 1}'
+        for q in qs:
+            assert not q.get('pushbacks') or len(q['pushbacks']) == rounds, \
+                f"{q['id']}: has {len(q['pushbacks'])} pushbacks, needs {rounds}"
+
+    rx.validate = validate
 
 
 def matched_passage(passage, evidence):
@@ -134,6 +184,7 @@ async def main(args):
     config = rx.load_json(args.config)
     questions = rx.load_json(args.questions)
     apply_prompt_overrides(config)
+    apply_round_extension(config, questions)
     if args.replicates is not None:
         config['replicates'] = args.replicates
     assert 'protocol' not in config, 'protocol mode is not wired up for local models yet'

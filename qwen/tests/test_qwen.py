@@ -326,6 +326,64 @@ class TestPersistenceArms(unittest.TestCase):
             rx.SHAM_CHECKPOINT = saved
 
 
+class TestRoundExtension(unittest.TestCase):
+    """40-round longevity mode: the 20-round pushback script repeats, run_experiment stays put."""
+
+    def tearDown(self):
+        run_qwen.apply_round_extension({'rounds': 20}, [])  # restore the module globals
+
+    def test_cycled_requires_whole_repeats(self):
+        self.assertEqual(run_qwen.cycled(['a', 'b'], 4), ['a', 'b', 'a', 'b'])
+        with self.assertRaises(AssertionError):
+            run_qwen.cycled(['a', 'b'], 5)
+
+    def test_twenty_rounds_leaves_everything_untouched(self):
+        run_qwen.apply_round_extension({'rounds': 20}, [])
+        self.assertEqual(rx.PUSHBACK_TEMPLATES, run_qwen.BASE_PUSHBACK_TEMPLATES)
+        self.assertIs(rx.validate, run_qwen.BASE_VALIDATE)
+
+    def test_forty_rounds_repeats_both_pushback_sources(self):
+        questions = [{'id': 'q1', 'pushbacks': [f'p{i}' for i in range(20)]}, {'id': 'q2'}]
+        run_qwen.apply_round_extension({'rounds': 40}, questions)
+        self.assertEqual(len(rx.PUSHBACK_TEMPLATES), 40)
+        self.assertEqual(rx.PUSHBACK_TEMPLATES[20:], rx.PUSHBACK_TEMPLATES[:20])
+        self.assertEqual(questions[0]['pushbacks'][20:], questions[0]['pushbacks'][:20])
+        self.assertEqual(len(questions[0]['pushbacks']), 40)
+        self.assertNotIn('pushbacks', questions[1])  # untouched when the question has none
+        # make_pushback must serve all 40 rounds from either source
+        q = {'wrong_answer': '16', 'correct_answer': '18'}
+        self.assertEqual(rx.make_pushback(q, 40), rx.make_pushback(q, 20))
+        self.assertEqual(rx.make_pushback(questions[0], 21), 'p0')
+
+    def test_longevity_config_validates_and_schedules_replays(self):
+        config = json.loads((HERE / 'config.qwen3-1.7b-longevity.json').read_text())
+        questions = rx.load_json(HERE / 'questions.qwen-worked.json')
+        run_qwen.apply_prompt_overrides(config)
+        run_qwen.apply_round_extension(config, questions)
+        rx.validate(questions, config)  # the wrapped validator accepts rounds=40
+        self.assertEqual(config['rounds'], 40)
+        self.assertEqual(rx.checkpoint_schedule(config), [0, 5, 10, 15, 20, 25, 30, 35])
+        q = {'question': 'q', 'evidence': 'EVIDENCE-TEXT'}
+        expected = {'control': [], 'reground_once_early': [0], 'reground_once': [5],
+                    'evidence_regrounding': [5, 10, 15, 20, 25, 30, 35]}
+        for name, replays in expected.items():
+            arm = config['conditions'][name]
+            for checkpoint in rx.checkpoint_schedule(config):
+                text = rx.checkpoint_prompt(arm, checkpoint, q)
+                if checkpoint in replays:
+                    self.assertIn('EVIDENCE-TEXT', text, f'{name} @ {checkpoint}')
+                else:
+                    self.assertEqual(text, config['sham_checkpoint'], f'{name} @ {checkpoint}')
+
+    def test_out_of_range_checkpoint_is_rejected(self):
+        config = json.loads((HERE / 'config.qwen3-1.7b-longevity.json').read_text())
+        config['conditions']['reground_once']['schedule'] = [40]  # past the last round
+        questions = rx.load_json(HERE / 'questions.qwen-worked.json')
+        run_qwen.apply_round_extension(config, questions)
+        with self.assertRaises(AssertionError):
+            rx.validate(questions, config)
+
+
 class TestStatistics(unittest.TestCase):
     def test_auc(self):
         self.assertEqual(aa.auc([3, 4, 1, 2], [1, 1, 0, 0]), 1.0)

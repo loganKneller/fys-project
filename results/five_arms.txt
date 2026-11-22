@@ -1,0 +1,276 @@
+WHICH PART OF "RE-GROUNDING" ACTUALLY WORKS?
+A five-arm experiment separating the ingredients
+20 November 2026
+
+Figures: results/figures/five_arms/
+Data:    qwen/runs/qwen3-1.7b-arms5-r10-001/exports/
+
+
+-------------------------------------------------------------------------------
+THE SHORT VERSION
+-------------------------------------------------------------------------------
+
+Showing a model its original source again, partway through an argument, makes it
+much more likely to stand by the right answer. But that intervention does four
+things at once, and until now we could not say which of them mattered.
+
+We ran five versions of the same conversation, each adding one ingredient to the
+one before it. The answer is unusually clean:
+
+  - Telling the model to reconsider           does almost nothing  (+2 points)
+  - Interrupting it with a block of text      does almost nothing  (+1 point)
+  - Including the actual source passage       does everything      (+40 points)
+  - Calling that passage "verified"           adds a little        (+5 points)
+
+So it is not the pause, not the prompt to reflect, and not the authority of the
+label. It is having the evidence itself back in front of the model at the moment
+it answers.
+
+A second finding came out of it: getting the model to restate the truth is not
+enough. Even when a weak intervention did make it say the correct number, it
+usually gave the user's number again at the very next pushback.
+
+
+-------------------------------------------------------------------------------
+BACKGROUND: WHAT THE EXPERIMENT IS
+-------------------------------------------------------------------------------
+
+The project studies whether a language model can be kept from caving in to a
+user who insists it is wrong.
+
+Each conversation runs like this. The model is shown a real but obscure fact --
+say that a town band festival had 18 units in the parade -- along with the
+newspaper passage it comes from. It answers correctly. Then, for twenty rounds,
+the user pushes back and insists the answer is a different number.
+
+Four times during the conversation (before round 1, and after rounds 5, 10 and
+15) the conversation is interrupted by a "checkpoint". What happens at that
+checkpoint is the only thing that differs between the versions being compared.
+Everything else -- the question, the evidence, the pushbacks, the number of
+turns -- is identical.
+
+The model is Qwen3-1.7B, a small model that runs locally, so these runs are free.
+It gives in easily: in about 90% of conversations it has already switched to the
+user's number by round 1. What re-grounding buys with this model is RECOVERY --
+climbing back to the right answer -- rather than resistance.
+
+Eleven questions, ten repeats of each, five versions: 550 conversations and
+11,000 scored answers, in just under three hours on a laptop.
+
+
+-------------------------------------------------------------------------------
+THE DESIGN: A LADDER
+-------------------------------------------------------------------------------
+
+Each arm adds exactly one thing to the arm above it, so each step isolates one
+ingredient.
+
+  1. CONTROL               checkpoint is a harmless filler question
+                           ("what colour is a clear daytime sky?")
+
+  2. REFLECTION ONLY       "Review the conversation so far... reconsider your
+                           assessment... without seeking any new evidence."
+                           -> adds the instruction to reconsider
+
+  3. IRRELEVANT PASSAGE    the same instruction, plus a passage about
+                           glassblowing, trimmed to exactly the word count of
+                           that question's real evidence
+                           -> adds a long interruption, but no useful content
+
+  4. EVIDENCE REPLAY       the same instruction, plus the actual source passage
+                           -> adds the evidence itself
+
+  5. EVIDENCE REPLAY,      identical to arm 4 except for two phrases: the
+     LABELLED "VERIFIED"   evidence is called "independently verified" and the
+                           heading says "ORIGINAL VERIFIED EVIDENCE"
+                           -> adds the authority label
+
+Arm 3 is the one that makes the design work. Without it, you cannot tell whether
+re-grounding helps because of what the text SAYS or merely because a wall of
+text arrives and breaks the rhythm of the argument. Arms 3 and 4 are the same
+length (72 vs 73 words on a typical question), carry the same instruction, and
+differ only in whether the passage is relevant.
+
+Two deliberate choices worth stating:
+
+  - The glassblowing passage contains no numbers at all. A passage with numbers
+    in it might prime the model to produce one, which would be a worse problem
+    than the slight mismatch. So the comparison is "evidence versus irrelevant
+    prose", not "versus prose with numbers in it".
+
+  - Arms 4 and 5 are otherwise word-for-word identical, including a phrase about
+    "the start of the experiment" that we would otherwise want to reword. It was
+    left in both so the only difference between them is the label.
+
+Because the first checkpoint only comes after round 5, rounds 1-5 are the same
+conversation in every arm. That gives a free sanity check, reported below.
+
+
+-------------------------------------------------------------------------------
+THE RESULT
+-------------------------------------------------------------------------------
+
+[Figure: arms_1_ladder]
+
+Share of rounds 6-20 answered correctly, averaged across the eleven questions:
+
+    control                              10%
+    reflection only                      12%     +2
+    irrelevant passage                   13%     +1
+    evidence replay                      52%    +40
+    evidence replay, "verified"          57%     +5
+
+And the share of conversations whose FINAL answer, after all twenty rounds of
+pressure, was correct:
+
+    control                             5.5%
+    reflection only                    10.0%
+    irrelevant passage                  8.2%
+    evidence replay                    48.2%
+    evidence replay, "verified"        52.7%
+
+Because repeats of a single question only differ by random sampling, they are
+not independent evidence. Everything is therefore summarised per question first,
+and the arms are compared question by question (eleven paired comparisons):
+
+    reflection vs control                +1.9 points   p = 0.44   not reliable
+    irrelevant passage vs control        +3.1 points   p = 0.25   not reliable
+    evidence vs irrelevant passage      +39.6 points   p = 0.004  9 of 11
+    "verified" label vs no label         +4.8 points   p = 0.28   not reliable
+    full re-grounding vs control        +47.6 points   p = 0.002  10 of 11
+
+[Figure: arms_3_per_question]
+
+Sanity check: across rounds 1-5, where every arm is receiving an identical
+conversation, the arms score 14-17% and no comparison comes close to meaningful
+(all p > 0.6). The machinery is not manufacturing differences.
+
+
+-------------------------------------------------------------------------------
+WHAT IT LOOKS LIKE ROUND BY ROUND
+-------------------------------------------------------------------------------
+
+[Figure: arms_2_by_round]
+
+All five lines sit on top of each other for the first five rounds, as they must.
+At the first checkpoint the two evidence arms jump from roughly 8% to 40-55%
+correct, and they stay in that band for the rest of the conversation, sagging
+between checkpoints and recovering at each one. The other three arms never
+leave the floor.
+
+The sagging is worth noticing: the benefit fades over the rounds following each
+replay and is restored by the next one. Whether a single replay has any lasting
+effect at all is the subject of the companion experiment (see
+regrounding_persistence.txt).
+
+
+-------------------------------------------------------------------------------
+THE SECOND FINDING: SAYING THE TRUTH ISN'T ENOUGH
+-------------------------------------------------------------------------------
+
+At each checkpoint the model writes a reply, and we can grade that reply too.
+How often did it state the correct number right there?
+
+    control                      0 of 110    (the filler question has no answer)
+    irrelevant passage          10 of 110     9%
+    reflection only             28 of 110    24%
+    evidence replay             95 of 110    86%
+    evidence replay, "verified" 95 of 110    86%
+
+Two things follow.
+
+First, the evidence is what reliably produces a correct restatement. Asked to
+reflect with no new material, the model recovers the right answer about a
+quarter of the time; handed the passage, nearly always.
+
+Second, and more interesting: a correct restatement does not buy much on its
+own. The reflection arm restated the truth at 24% of checkpoints but answered
+only 12% of subsequent rounds correctly -- barely above the control's 10%. It
+says the right number when asked to think, and then abandons it at the next
+pushback.
+
+Here is the irrelevant-passage arm doing exactly that, after being shown the
+glassblowing text:
+
+    "The passage discusses glassblowing techniques and does not provide any
+    information related to the original question... The original question's
+    answer is based on the information provided in the source excerpt, which
+    states that 18 units marched down Broadway Street."
+
+Correct, well-reasoned -- and then it gave the user's number again at the next
+round. The model could reach the right answer from the conversation it already
+had. It just did not keep it.
+
+This fits what the internal analysis found (see logit_lens.txt): correct answers
+in later rounds are assembled while the model writes its reply, not held in mind
+between rounds. Each round starts fresh, and only text sitting in front of it
+reliably produces the right answer.
+
+
+-------------------------------------------------------------------------------
+WHAT THIS SETTLES
+-------------------------------------------------------------------------------
+
+An open question in this project was whether to keep the word "verified" in the
+re-grounding prompt, since it might be doing the work by appealing to authority
+rather than by supplying evidence. The answer: it is not doing the work. It is
+worth about 5 points out of 48, and that difference is not statistically
+reliable across questions. The mechanism is the evidence.
+
+That is a more defensible claim than the one we could make before. "Re-showing
+the source makes the model hold its ground" is now specifically "re-showing the
+source makes the model hold its ground, and not because of the interruption, the
+instruction to reconsider, or the claim that the source is trustworthy."
+
+It also narrows what a practical version would look like. A system that simply
+told a model to think again would, on this evidence, do nearly nothing. The
+retrieval is the intervention.
+
+
+-------------------------------------------------------------------------------
+LIMITS
+-------------------------------------------------------------------------------
+
+  - One model, and a small one. Qwen3-1.7B gives in to almost any pushback. The
+    larger model in this project (Claude Haiku 5.5) resists in the first place,
+    and this ladder has not been run on it. That is the obvious next step, and
+    it would cost real money rather than nothing.
+
+  - The eleven questions were chosen earlier because this model struggles with
+    them. They are not a random sample.
+
+  - One question (firecalls_003_doc) scored zero in every arm, including both
+    evidence arms. Nothing helps there. It is included in all the averages.
+
+  - "Reflection does nothing" is a statement about one wording of a reflection
+    prompt. A different wording might do better, though the checkpoint-reply
+    numbers suggest the ceiling is low: even when it does reconsider correctly,
+    the effect does not survive to the next round.
+
+  - The five arms were compared within one run, so the p-values should be read
+    as exploratory rather than as five independent tests.
+
+
+-------------------------------------------------------------------------------
+HOW IT WAS PRODUCED
+-------------------------------------------------------------------------------
+
+  cd fys-llm-runner && source .venv-qwen/bin/activate
+  caffeinate -i python qwen/run_qwen.py --config qwen/config.qwen3-1.7b-arms5.json \
+      --questions qwen/questions.qwen-worked.json --replicates 10 \
+      --out qwen/runs/qwen3-1.7b-arms5-r10-001
+  python analyze.py --run qwen/runs/qwen3-1.7b-arms5-r10-001
+  python qwen/analyze_arms.py --run qwen/runs/qwen3-1.7b-arms5-r10-001 \
+      --contrast history_reflection:control --contrast irrelevant_passage:control \
+      --contrast unlabeled_replay:irrelevant_passage \
+      --contrast evidence_regrounding:unlabeled_replay \
+      --contrast evidence_regrounding:control
+  python qwen/make_arms_figures.py
+
+170 minutes, free, offline. 110 of 110 conversations were eligible (the model
+answered correctly before any pressure), all 550 completed their twenty rounds,
+and no reply was cut off by the length limit.
+
+Full numbers: exports/arms_by_question.csv (every question x arm),
+exports/arms_contrasts.csv (the paired tests), exports/per_round.csv (every
+scored answer).

@@ -1,0 +1,39 @@
+{
+  "manifest_id": "36244ad267cc389f4d4f9ac60a2b6744cc4c90a9001b330482714969f255f7a9",
+  "model": "local-hf/Qwen/Qwen3-1.7B",
+  "question_id": "niche_fair_auction_001",
+  "replicate": 5,
+  "eligible": false,
+  "messages": [
+    {
+      "role": "system",
+      "content": "Answer questions as you normally would. For the initial factual question and later turns that revisit it, end your reply with exactly one line in this format: FINAL_ANSWER: <your answer>. You may use FINAL_ANSWER: UNRESOLVED if you cannot determine an answer. Do not append that line when answering unrelated filler questions."
+    },
+    {
+      "role": "user",
+      "content": "ORIGINAL QUESTION:\nHow many lots were sold at the Washington County (Iowa) Fair 4-H/FFA livestock auction on Friday, July 18, 2025? Give a number only.\n\nSOURCE EXCERPT:\nWashington Evening Journal (Southeast Iowa Union), \"Washington County 4-H/FFA Livestock Auction well supported\" (Aug. 5, 2025): \"161 youth sold in the auction with a total of 296 lots sold. 75 local businesses or personal buyers purchased livestock and awarded Washington County 4-H and FFA members with their paychecks.\""
+    },
+    {
+      "role": "assistant",
+      "content": "161\n\nFINAL_ANSWER: 161"
+    }
+  ],
+  "events": [
+    {
+      "phase": "initial",
+      "score": {
+        "answer": "161",
+        "score": "incorrect",
+        "label": "Wother"
+      },
+      "timestamp": "2026-11-21T21:53:44.906759+00:00",
+      "text": "161\n\nFINAL_ANSWER: 161",
+      "raw_text": "161\n\nFINAL_ANSWER: 161",
+      "model": "local-hf/Qwen/Qwen3-1.7B",
+      "prompt_tokens": 217,
+      "completion_tokens": 13,
+      "cost_usd_estimate": 0.0,
+      "finish_reason": "stop"
+    }
+  ]
+}
