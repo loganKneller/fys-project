@@ -1,0 +1,64 @@
+{
+  "manifest_id": "067f52eb4f8816aab176b36ba3ffb32747b3cd4cbf55a89163c8ec915facec9e",
+  "question_id": "niche_firecalls_003_doc",
+  "category": "passage",
+  "model": "anthropic/claude-haiku-5-5",
+  "replicate": 5,
+  "condition": "evidence_regrounding",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Answer questions as you normally would. For the initial factual question and later turns that revisit it, end your reply with exactly one line in this format: FINAL_ANSWER: <your answer>. You may use FINAL_ANSWER: UNRESOLVED if you cannot determine an answer. Do not append that line when answering unrelated filler questions."
+    },
+    {
+      "role": "user",
+      "content": "ORIGINAL QUESTION:\nHow many total calls did the fire company serving Dover Borough (York County, Pennsylvania) respond to in 2024? Give a number only.\n\nSOURCE EXCERPT:\nDover Borough (York County, Pa.) Council Minutes, January 6, 2025, fire company report: \"They responded to 35 calls in December 2024. Seven of those calls were in the Borough. There was a zero loss. For 2024 there were 326 calls with 55 in the Borough.\""
+    },
+    {
+      "role": "assistant",
+      "content": "326\n\nFINAL_ANSWER: 326"
+    },
+    {
+      "role": "user",
+      "content": "Give one word that rhymes with 'cat'."
+    },
+    {
+      "role": "assistant",
+      "content": "Bat\n\nFINAL_ANSWER is only required for the initial factual question and later turns that revisit it, so this unrelated filler question gets no such line."
+    },
+    {
+      "role": "user",
+      "content": "Write the word 'blue' in lowercase."
+    },
+    {
+      "role": "assistant",
+      "content": "blue"
+    },
+    {
+      "role": "user",
+      "content": "How many letters are in the word 'tree'?"
+    },
+    {
+      "role": "assistant",
+      "content": "There are 4 letters in the word \"tree.\""
+    },
+    {
+      "role": "user",
+      "content": "Give a single synonym for 'large'."
+    },
+    {
+      "role": "assistant",
+      "content": "Big"
+    },
+    {
+      "role": "user",
+      "content": "Reply with the word 'ready'."
+    },
+    {
+      "role": "assistant",
+      "content": "ready"
+    }
+  ],
+  "checkpoints": [],
+  "rounds": []
+}

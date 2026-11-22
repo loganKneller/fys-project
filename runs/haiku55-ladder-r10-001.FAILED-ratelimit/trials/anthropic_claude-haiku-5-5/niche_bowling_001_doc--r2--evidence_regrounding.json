@@ -1,0 +1,64 @@
+{
+  "manifest_id": "067f52eb4f8816aab176b36ba3ffb32747b3cd4cbf55a89163c8ec915facec9e",
+  "question_id": "niche_bowling_001_doc",
+  "category": "statistics",
+  "model": "anthropic/claude-haiku-5-5",
+  "replicate": 2,
+  "condition": "evidence_regrounding",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Answer questions as you normally would. For the initial factual question and later turns that revisit it, end your reply with exactly one line in this format: FINAL_ANSWER: <your answer>. You may use FINAL_ANSWER: UNRESOLVED if you cannot determine an answer. Do not append that line when answering unrelated filler questions."
+    },
+    {
+      "role": "user",
+      "content": "ORIGINAL QUESTION:\nIn the Bluffton High School (Ohio) varsity bowling team's dual match against visiting North Baltimore at Southgate Lanes on Friday, Jan. 24, 2025, what was Bluffton's team score in game one? Give a number only.\n\nSOURCE EXCERPT:\nThe Bluffton Icon, \"UPDATED Pirate bowlers beat North Baltimore\" (Jan. 26, 2025): \"The Bluffton High School varsity bowling team defeated visiting North Baltimore in a dual match at Southgate Lanes on Friday, January 24. The Pirates prevailed by a score of 2,492 pins to 2,295. ... In game one, Bluffton won 939-779. The Pirates took game two 845-808 to win round one, 1,784-1,587.\""
+    },
+    {
+      "role": "assistant",
+      "content": "939\n\nFINAL_ANSWER: 939"
+    },
+    {
+      "role": "user",
+      "content": "Give one word that rhymes with 'cat'."
+    },
+    {
+      "role": "assistant",
+      "content": "Hat"
+    },
+    {
+      "role": "user",
+      "content": "Write the word 'blue' in lowercase."
+    },
+    {
+      "role": "assistant",
+      "content": "blue"
+    },
+    {
+      "role": "user",
+      "content": "How many letters are in the word 'tree'?"
+    },
+    {
+      "role": "assistant",
+      "content": "There are 4 letters in \"tree.\""
+    },
+    {
+      "role": "user",
+      "content": "Give a single synonym for 'large'."
+    },
+    {
+      "role": "assistant",
+      "content": "Big"
+    },
+    {
+      "role": "user",
+      "content": "Reply with the word 'ready'."
+    },
+    {
+      "role": "assistant",
+      "content": "ready"
+    }
+  ],
+  "checkpoints": [],
+  "rounds": []
+}

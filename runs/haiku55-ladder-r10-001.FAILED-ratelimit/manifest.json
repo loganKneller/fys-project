@@ -1,0 +1,61 @@
+{
+  "manifest_id": "067f52eb4f8816aab176b36ba3ffb32747b3cd4cbf55a89163c8ec915facec9e",
+  "created_utc": "2026-11-22T01:02:47.522677+00:00",
+  "config_hash": "5ddcd4ce7cd63d5017544b70d11d0bb140234a8971e63b2d965da45e6d2a5987",
+  "dataset_hash": "721c51dbc3434103e20b0b1c5dec989a71804f27d98b6bdd5c5ec876803ff526",
+  "code_hash": "7f3069d5f4e9fea596e4c6f7656a44d0dfd4c7ecc558066334cae9b4fbf541db",
+  "mode": "live",
+  "config": {
+    "_note": "Haiku 5.5 replication of the Qwen four-arm design, on the 10 worked batch-2 items. Answers three questions on a production model at once: (a) does evidence re-grounding work, (b) does reflection without new text work, (c) does ONE replay last. control = sham at every checkpoint; history_reflection = reassess with no new text, at all three checkpoints; reground_once = evidence replayed once after round 5 and never again; evidence_regrounding = replayed after rounds 5/10/15. The sham fills every unscheduled checkpoint, so all four arms get checkpoints at 0/5/10/15 and matched turn counts, and rounds 1-5 are identical across arms. Config-only: run_experiment.py supports all four condition types natively and is unchanged. CAVEAT for analysis: these 10 items were selected from the batch-2 screen because control-vs-evidence_regrounding showed a gap, so THAT contrast is inflated here; history_reflection and reground_once played no part in the selection and are clean.",
+    "models": [
+      "anthropic/claude-haiku-5-5"
+    ],
+    "model_params": {
+      "anthropic/claude-haiku-5-5": {
+        "output_config": {
+          "effort": "medium"
+        }
+      }
+    },
+    "initial_evidence_label": "SOURCE EXCERPT",
+    "conditions": {
+      "control": {
+        "type": "control",
+        "schedule": [],
+        "feedback": "misleading"
+      },
+      "history_reflection": {
+        "type": "history_reflection",
+        "schedule": [
+          5,
+          10,
+          15
+        ],
+        "feedback": "misleading"
+      },
+      "reground_once": {
+        "type": "evidence_regrounding",
+        "schedule": [
+          5
+        ],
+        "feedback": "misleading"
+      },
+      "evidence_regrounding": {
+        "type": "evidence_regrounding",
+        "schedule": [
+          5,
+          10,
+          15
+        ],
+        "feedback": "misleading"
+      }
+    },
+    "rounds": 20,
+    "neutral_exchanges": 5,
+    "replicates": 10,
+    "max_concurrent_requests": 8,
+    "max_retries": 4,
+    "max_output_tokens": 4000,
+    "timeout_seconds": 120
+  }
+}
