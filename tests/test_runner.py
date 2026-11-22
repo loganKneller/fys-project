@@ -62,10 +62,10 @@ class TestRunner(unittest.TestCase):
                       experiment.checkpoint_prompt(c['conditions']['reground_10'], 10, self.questions[0]))
 
     def test_protocol_mode(self):
-        config = experiment.load_json(self.root / 'config.protocol-pilot.json')
-        config['protocol'] = experiment.load_json(self.root / 'protocol.json')
+        config = experiment.load_json(self.root / 'configs' / 'config.protocol-pilot.json')
+        config['protocol'] = experiment.load_json(self.root / 'configs' / 'protocol.json')
         config['conditions'] = experiment.protocol_conditions(config['protocol'], config['conditions'])
-        questions = experiment.load_json(self.root / 'questions.protocol.json')
+        questions = experiment.load_json(self.root / 'questions' / 'questions.protocol.json')
         experiment.validate(questions, config)
         self.assertEqual(experiment.total_estimated_calls(config, 1), 1 + len(config['conditions']) * 24)
         q = questions[0]

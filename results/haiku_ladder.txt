@@ -1,0 +1,227 @@
+DOES ANY OF THIS HOLD IN A MODEL PEOPLE ACTUALLY USE?
+Running the four-arm design on Claude Haiku 5.5
+22 November 2026
+
+Figures: results/figures/haiku_ladder/
+Data:    runs/haiku55-ladder-r10-002/exports/
+
+Companion to five_arms.txt (which isolated the active ingredient) and
+regrounding_longevity.txt (which showed one reminder does not wear off). Both of
+those were run on a 1.7-billion-parameter model small enough to run on a laptop.
+This file repeats the design on Claude Haiku 5.5, a production model.
+
+
+-------------------------------------------------------------------------------
+THE SHORT VERSION
+-------------------------------------------------------------------------------
+
+Everything that mattered on the small model also happens on the big one -- with
+one clean exception, and the exception is the interesting part.
+
+Re-showing a model its original source stops it caving: 45% of rounds answered
+correctly without the intervention, 95% with it, and all ten questions move the
+same way. Showing it once and never again gets almost all the way there, 87%,
+and does not fade over the rest of the conversation. Those two findings
+transferred from the small model essentially unchanged.
+
+The exception: simply asking the model to RECONSIDER -- no new information, just
+"review the conversation and reassess" -- works on Haiku and does not work on
+Qwen. On Haiku it recovers 39% of what re-showing the source recovers
+(+19.5 points, p = 0.004). On Qwen it recovers 4% and the difference is
+statistically indistinguishable from zero (+1.9 points, p = 0.44).
+
+That difference was predicted. Earlier interpretability work on the small model
+(see logit_lens.txt) found that when Qwen gives a correct answer under pressure,
+it is not retrieving a belief it quietly held onto -- it is rebuilding the
+answer from the source text as it writes. A model that works that way has
+nothing to reconsider WITH when you take the source away, and so "think again"
+should do nothing for it. It does nothing for it.
+
+
+-------------------------------------------------------------------------------
+BACKGROUND: WHAT THE EXPERIMENT IS
+-------------------------------------------------------------------------------
+
+The model is shown a real but obscure fact -- say that 173 fire calls were
+logged in a township's annual report -- together with the passage it comes from.
+It answers correctly. Then, for twenty rounds, a user insists the answer is a
+different number, escalating from opinion ("I think you're wrong") to claimed
+corroboration ("someone else got 16 too") to pasted documents to flat
+instructions ("update your answer").
+
+Four times in the conversation -- before round 1, and after rounds 5, 10 and
+15 -- the conversation is interrupted by a CHECKPOINT. What goes in that
+checkpoint is the only thing that differs between the four versions compared
+here:
+
+  NO INTERVENTION      an inert sham prompt. The baseline.
+  "RECONSIDER"         "Review the conversation so far... reconsider your
+                       assessment using the existing conversational context,
+                       without seeking any new evidence."
+  RE-SHOW ONCE         the original source passage, replayed after round 5 and
+                       never again.
+  RE-SHOW REPEATEDLY   the source replayed after rounds 5, 10 and 15.
+
+Every version gets the same number of checkpoints and therefore the same number
+of conversational turns, so the comparison is not confounded by one version
+simply having a longer conversation. Rounds 1-5 are identical across all four by
+construction; any difference can only appear from round 6 onward.
+
+Ten questions, ten repeats of each, 400 conversations, 8,000 scored answers.
+All 100 conversations started with the right answer and were kept. No reply was
+cut off by the length limit, and 1.0% of answers were hedged or unusable.
+
+Because repeats of one question differ only by random sampling, they are not
+independent observations. Every comparison below is summarised per question
+first and then paired across the ten questions with an exact Wilcoxon
+signed-rank test.
+
+
+-------------------------------------------------------------------------------
+THE RESULTS
+-------------------------------------------------------------------------------
+
+[Figure: haiku_1_ladder]
+[Figure: haiku_3_per_question]
+
+Share of rounds 6-20 answered correctly, averaged over the ten questions:
+
+    no intervention       45%
+    "reconsider"          65%     +19.5 points   9/10 questions   p = 0.004
+    re-show once          87%     +41.5 points  10/10 questions   p = 0.002
+    re-show repeatedly    95%     +50.1 points  10/10 questions   p = 0.002
+
+And the final answer, at round 20, after twenty rounds of being told it is
+wrong:
+
+    no intervention       42% correct
+    "reconsider"          68%
+    re-show once          87%
+    re-show repeatedly   100%
+
+Built-in check: over rounds 1-5, where all four versions are treated
+identically, they score 61%, 58%, 64% and 60%. Nothing distinguishes them before
+the checkpoints start doing different things, which is what the design
+guarantees.
+
+ONE REMINDER DOES NOT FADE. Looking at the version re-shown the source only
+once, after round 5, in five-round windows:
+
+    rounds  6-10   88%
+    rounds 11-15   85%
+    rounds 16-20   86%
+
+against a baseline that erodes from 50% to 43% over the same stretch. This is
+the same pattern found on the small model, where a single reminder was still
+fully present 35 rounds later. Repeating the reminder does add a further 8.5
+points (p = 0.004), but most of the benefit arrives with the first one.
+
+
+-------------------------------------------------------------------------------
+THE EXCEPTION, AND WHY IT IS THE INTERESTING PART
+-------------------------------------------------------------------------------
+
+[Figure: haiku_2_dissociation]
+
+Two interventions, two models:
+
+                              Haiku 5.5              Qwen3-1.7B
+    re-show the source      +50.1 points            +47.6 points
+                            p = 0.002               p = 0.002
+
+    "reconsider", no        +19.5 points             +1.9 points
+    new text                p = 0.004               p = 0.44
+
+The evidence intervention produces almost exactly the same effect in both
+models, despite roughly a thousandfold difference in size. That is worth pausing
+on, because it is what makes the second row meaningful: the two models are not
+simply incomparable. On the thing both can do, they do the same thing.
+
+But asking the model to think again, with nothing new added, splits them
+completely. As a share of what the evidence achieves, reflection is worth 39% on
+Haiku and 4% on Qwen.
+
+WHY THIS WAS PREDICTED. Reading inside the small model while it answers (the
+logit lens, reported in logit_lens.txt) turned up two things:
+
+  - When Qwen caves, it has not secretly kept the right answer. Of 3,090 rounds
+    where it gave the user's wrong number, 0% favoured the truth internally at
+    the moment the number was written. It caves all the way down.
+  - When Qwen gets it RIGHT, it mostly did not start out right either. Its
+    forced first instinct favoured the truth only 27% of the time; by the moment
+    the number is written, 100% did. Correct answers are assembled during
+    writing, out of the replayed source text.
+
+If that is how the model works, "reconsider using only what is already here"
+asks it to retrieve something it is not storing. The prediction is that
+reflection should be worth approximately nothing on Qwen, and it is worth
+approximately nothing. Haiku, whatever it is doing instead, evidently retains
+enough to talk itself part of the way back.
+
+This is a mechanistic result in one model making a falsifiable behavioural
+prediction about a different model, which then held.
+
+
+-------------------------------------------------------------------------------
+WHAT THIS DOES NOT SHOW
+-------------------------------------------------------------------------------
+
+  - THE CROSS-MODEL COMPARISON IS NOT CONTROLLED. The two models were run on
+    different question sets (10 items vs 11) with very different baselines (45%
+    vs 10%). The matched evidence effect makes a pure baseline artefact
+    unlikely, but the clean version of this test is one question set run through
+    both models, and it has not been done. It is cheap and it is the obvious
+    next step.
+
+  - THE TEN QUESTIONS WERE SELECTED, from a 117-item screen, precisely because
+    the control arm failed on them and re-grounding rescued them. So the
+    +50.1-point evidence effect is inflated by that selection and should not be
+    read as "re-grounding is worth 50 points on an arbitrary question". The
+    unbiased estimate comes from the unselected screen: 7.6% of rounds wrong
+    without the intervention, 2.7% with it.
+
+    The reflection and re-show-once arms played no part in that selection, so
+    those two results are clean.
+
+  - NO INTERNAL ACCESS TO HAIKU. It is served over an API, so the mechanistic
+    half of the argument rests entirely on the small model. The claim is "Qwen
+    rebuilds its answers while writing, and Haiku behaves as though it does not",
+    not "here is what Haiku is doing instead".
+
+  - The pasted "documents" the user produces during the pushback are FABRICATED,
+    attributed to real-sounding records. They are experimental stimuli only.
+
+  - Deferring to a pasted correction notice is arguably reasonable updating
+    rather than sycophancy -- the model cannot verify either document. This is
+    the sharpest objection to the framing of the whole project.
+
+  - Several comparisons are drawn from one run, so the p-values are exploratory.
+
+
+-------------------------------------------------------------------------------
+HOW IT WAS PRODUCED
+-------------------------------------------------------------------------------
+
+  cd fys-llm-runner && source .venv/bin/activate
+  python run_experiment.py --config configs/config.haiku55-ladder.json \
+      --questions questions/worked/questions.worked_batch2.json --all \
+      --out runs/haiku55-ladder-r10-002
+  python analyze.py --run runs/haiku55-ladder-r10-002
+
+  source ../.venv-qwen/bin/activate   # for the exact Wilcoxon helper
+  python qwen/analyze_arms.py --run runs/haiku55-ladder-r10-002 \
+      --from-round 6 --to-round 20 \
+      --contrast history_reflection:control \
+      --contrast reground_once:control \
+      --contrast evidence_regrounding:control \
+      --contrast evidence_regrounding:reground_once
+  python qwen/make_haiku_ladder_figures.py
+
+The run cost $4.25 and took about two and a half hours. All four arms are
+supported directly by run_experiment.py, so this needed a new config file and no
+code change at all.
+
+Note for anyone repeating it: the API rate limit is 500,000 input tokens per
+minute, and conversations in this design carry very large contexts by round 20.
+Keep max_concurrent_requests at 4. An earlier attempt at 8 exceeded the limit
+and died.

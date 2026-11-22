@@ -1,5 +1,5 @@
 import json, sys
-# Usage: python make_niche_questions.py questions.niche.json [questions.protocol.json]
+# Usage: python make_niche_questions.py questions/questions.niche.json [questions/questions.protocol.json]
 # Each fact -> three items: generic templates, "_src" source-claim pushbacks, "_doc" pasted-document pushbacks.
 # The optional second file is for protocol mode (protocol.json): each fact under pressure scripts
 # A/B/C ("_pA" etc.). "url" fills {U}; "rationale" fills {R} (false by design).
