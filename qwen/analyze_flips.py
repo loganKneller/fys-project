@@ -1,6 +1,6 @@
 """Can the state *before* Qwen replies predict that it is about to change its answer?
 
-    python qwen/analyze_flips.py --run qwen/runs/<run>
+    python qwen/analyze_flips.py --run runs/qwen/<run>
 
 The fold direction in analyze_activations.py separates rounds answered wrongly from rounds answered
 correctly. Qwen repeats its previous answer most of the time, so that mostly tracks "what did I say

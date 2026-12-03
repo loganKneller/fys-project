@@ -1,7 +1,7 @@
 """Logit lens: when Qwen commits to a number, which number does each layer favour?
 
-    python qwen/logit_lens.py --run qwen/runs/<run>        # float32, roughly 20-30 min for 220 trials
-    python qwen/analyze_lens.py --run qwen/runs/<run>
+    python qwen/logit_lens.py --run runs/qwen/<run>        # float32, roughly 20-30 min for 220 trials
+    python qwen/analyze_lens.py --run runs/qwen/<run>
 
 For every trial and point (0 = initial question, 1-20 = pushback rounds) this rebuilds the exact
 prompt the model saw and reads the answer at two places, the same two as extract_activations.py:

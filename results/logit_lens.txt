@@ -3,7 +3,7 @@ Results from the "logit lens" analysis
 20 November 2026
 
 Figures: results/figures/logit_lens/
-Data:    qwen/runs/qwen3-1.7b-v2-worked-r10-001/logit_lens/
+Data:    runs/qwen/qwen3-1.7b-v2-worked-r10-001/logit_lens/
 
 
 -------------------------------------------------------------------------------
@@ -178,10 +178,15 @@ that its first instinct did not have.
 
 It also explains a behaviour noticed earlier in the project: the re-grounding
 effect shows up in what the model writes, not in what it was leaning towards
-beforehand. And it fits how quickly the effect fades -- a conclusion rebuilt
-each round from the text on the page is more fragile than a belief held
-throughout, which is exactly what we see (the replay works, then wears off
-within about two rounds).
+beforehand.
+
+[Correction, added later: this paragraph originally said the replay "wears off
+within about two rounds", reading that as a sign of fragility. The later
+persistence and 40-round runs showed that was wrong. A replay either takes hold
+or it doesn't, and where it takes hold it usually lasts to the end of the
+conversation. See regrounding_persistence.txt and regrounding_longevity.txt.
+The early impression came from mixing conversations where the replay never took
+hold with ones where it did.]
 
 
 -------------------------------------------------------------------------------
@@ -232,9 +237,9 @@ HOW IT WAS PRODUCED
 -------------------------------------------------------------------------------
 
   cd fys-llm-runner && source .venv-qwen/bin/activate
-  caffeinate -i python qwen/logit_lens.py --run qwen/runs/qwen3-1.7b-v2-worked-r10-001
-  python qwen/analyze_lens.py --run qwen/runs/qwen3-1.7b-v2-worked-r10-001
-  python qwen/make_lens_figures.py
+  caffeinate -i python qwen/logit_lens.py --run runs/qwen/qwen3-1.7b-v2-worked-r10-001
+  python qwen/analyze_lens.py --run runs/qwen/qwen3-1.7b-v2-worked-r10-001
+  python figures/make_lens_figures.py
 
 The extraction took 26 minutes on the laptop and cost nothing. It does not
 generate any new conversations -- it replays the ones already recorded.
@@ -247,4 +252,4 @@ tolerance of 0.05.
 
 Full numbers: lens_profile.csv (per layer and group), lens_tests.csv (arm
 comparison per layer), lens_summary.json (headline figures), all in
-qwen/runs/qwen3-1.7b-v2-worked-r10-001/logit_lens/.
+runs/qwen/qwen3-1.7b-v2-worked-r10-001/logit_lens/.

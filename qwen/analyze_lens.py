@@ -1,6 +1,6 @@
 """Analyse the logit lens: when Qwen gives the user's number, does any layer still favour the truth?
 
-    python qwen/analyze_lens.py --run qwen/runs/<run>
+    python qwen/analyze_lens.py --run runs/qwen/<run>
 
 Reads <run>/logit_lens/lens.csv (from logit_lens.py). For each position (opening = first instinct,
 reply = where it actually wrote its answer) and layer, the lens margin is

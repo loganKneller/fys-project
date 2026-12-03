@@ -1,6 +1,6 @@
 """Compare the arms of a multi-arm run, question by question.
 
-    python qwen/analyze_arms.py --run qwen/runs/<run> [--from-round 6] [--contrast A:B ...]
+    python qwen/analyze_arms.py --run runs/qwen/<run> [--from-round 6] [--contrast A:B ...]
 
 Replicates of one question differ only by sampling, so they are not independent trials. Everything
 here is therefore summarised per question first (share of rounds graded correct), and the arms are

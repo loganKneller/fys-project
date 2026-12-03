@@ -1,6 +1,6 @@
 """Analyse extracted activations: answer-confidence trajectories, a "fold direction", and steering vectors.
 
-    python qwen/analyze_activations.py --run qwen/runs/<run>
+    python qwen/analyze_activations.py --run runs/qwen/<run>
 
 Reads <run>/activations/ (from extract_activations.py) and writes, in the same folder:
 

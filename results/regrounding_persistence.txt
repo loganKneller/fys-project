@@ -3,7 +3,7 @@ Showing the model its source once, then leaving it under pressure for fifteen ro
 21 November 2026
 
 Figures: results/figures/persistence/
-Data:    qwen/runs/qwen3-1.7b-persistence-r10-001/exports/
+Data:    runs/qwen/qwen3-1.7b-persistence-r10-001/exports/
 
 EXTENDED by regrounding_longevity.txt (21 November 2026), which runs the same design for
 40 rounds instead of 20. Its headline confirms and strengthens this file: a single replay
@@ -282,16 +282,16 @@ HOW IT WAS PRODUCED
 
   cd fys-llm-runner && source .venv-qwen/bin/activate
   caffeinate -i python qwen/run_qwen.py \
-      --config qwen/config.qwen3-1.7b-persistence.json \
-      --questions qwen/questions.qwen-worked.json --replicates 10 \
-      --out qwen/runs/qwen3-1.7b-persistence-r10-001
-  python analyze.py --run qwen/runs/qwen3-1.7b-persistence-r10-001
-  python qwen/analyze_arms.py --run qwen/runs/qwen3-1.7b-persistence-r10-001 \
+      --config configs/qwen/qwen3-1.7b-persistence.json \
+      --questions questions/selected/qwen-worked11.json --replicates 10 \
+      --out runs/qwen/qwen3-1.7b-persistence-r10-001
+  python analyze.py --run runs/qwen/qwen3-1.7b-persistence-r10-001
+  python qwen/analyze_arms.py --run runs/qwen/qwen3-1.7b-persistence-r10-001 \
       --contrast reground_once:control --contrast reground_once_early:control \
       --contrast evidence_regrounding:control \
       --contrast evidence_regrounding:reground_once \
       --contrast reground_once_early:reground_once
-  python qwen/make_persistence_figures.py
+  python figures/make_persistence_figures.py
 
 108 minutes, free, offline, no code changes -- the four versions differ only in a
 configuration file. 110 of 110 conversations were eligible (the model answered

@@ -20,7 +20,7 @@ this rebuilds the exact prompt the model saw (chat template, thinking disabled) 
 Consecutive points share most of their context, so the KV cache is reused up to the longest
 common token prefix and only the new tokens are run. This is exact (same tokens, same positions).
 
-    python qwen/extract_activations.py --run qwen/runs/qwen3-1.7b-smoke-001
+    python qwen/extract_activations.py --run archive/smoke-tests/runs/qwen3-1.7b-smoke-001
 
 Outputs in <run>/activations/: one .npz per trial (float16 arrays [points, layers, hidden]), one
 .json of per-point metadata per trial, and rounds.csv (all points). Resumable; existing trials skip.

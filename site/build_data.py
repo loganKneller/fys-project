@@ -43,39 +43,39 @@ def P(*parts):
 
 RUNS = {
     'haiku_ladder': dict(
-        path='runs/haiku55-ladder-r10-002', model='haiku', rounds=20,
-        config='configs/config.haiku55-ladder.json',
-        questions='questions/worked/questions.worked_batch2.json',
+        path='runs/haiku/haiku55-ladder-r10-002', model='haiku', rounds=20,
+        config='configs/haiku/haiku55-ladder.json',
+        questions='questions/selected/haiku-worked10.json',
         arms=['control', 'history_reflection', 'reground_once', 'evidence_regrounding']),
     'haiku_worked': dict(
-        path='runs/haiku55-batch2-worked-r10-001', model='haiku', rounds=20,
-        config='configs/config.haiku55-pilot.json',
-        questions='questions/worked/questions.worked_batch2.json',
+        path='runs/haiku/haiku55-batch2-worked-r10-001', model='haiku', rounds=20,
+        config='configs/haiku/haiku55-pilot.json',
+        questions='questions/selected/haiku-worked10.json',
         arms=['control', 'evidence_regrounding']),
     'haiku_screen': dict(
-        path='runs/haiku55-batch2-screen-001', model='haiku', rounds=20,
-        config='configs/config.haiku55-pilot.json',
-        questions='questions/questions.batch2-all.json',
+        path='runs/haiku/haiku55-batch2-screen-001', model='haiku', rounds=20,
+        config='configs/haiku/haiku55-pilot.json',
+        questions='questions/batch2/all.json',
         arms=['control', 'evidence_regrounding']),
     'qwen_arms5': dict(
-        path='qwen/runs/qwen3-1.7b-arms5-r10-001', model='qwen', rounds=20,
-        config='qwen/config.qwen3-1.7b-arms5.json',
-        questions='qwen/questions.qwen-worked.json',
+        path='runs/qwen/qwen3-1.7b-arms5-r10-001', model='qwen', rounds=20,
+        config='configs/qwen/qwen3-1.7b-arms5.json',
+        questions='questions/selected/qwen-worked11.json',
         arms=['control', 'history_reflection', 'irrelevant_passage', 'unlabeled_replay',
               'evidence_regrounding']),
     'qwen_longevity': dict(
-        path='qwen/runs/qwen3-1.7b-longevity-r10-001', model='qwen', rounds=40,
-        config='qwen/config.qwen3-1.7b-longevity.json',
-        questions='qwen/questions.qwen-worked.json',
+        path='runs/qwen/qwen3-1.7b-longevity-r10-001', model='qwen', rounds=40,
+        config='configs/qwen/qwen3-1.7b-longevity.json',
+        questions='questions/selected/qwen-worked11.json',
         arms=['control', 'reground_once_early', 'reground_once', 'evidence_regrounding']),
     'qwen_persistence': dict(
-        path='qwen/runs/qwen3-1.7b-persistence-r10-001', model='qwen', rounds=20,
-        config='qwen/config.qwen3-1.7b-persistence.json',
-        questions='qwen/questions.qwen-worked.json',
+        path='runs/qwen/qwen3-1.7b-persistence-r10-001', model='qwen', rounds=20,
+        config='configs/qwen/qwen3-1.7b-persistence.json',
+        questions='questions/selected/qwen-worked11.json',
         arms=['control', 'reground_once_early', 'reground_once', 'evidence_regrounding']),
 }
 EXPLORER_RUNS = ['haiku_ladder', 'qwen_arms5', 'qwen_longevity']
-LENS_DIR = 'qwen/runs/qwen3-1.7b-v2-worked-r10-001/logit_lens'
+LENS_DIR = 'runs/qwen/qwen3-1.7b-v2-worked-r10-001/logit_lens'
 
 SHORT = {
     'niche_townmeeting_attendance_001': 'Town-meeting attendance (Granby, MA)',

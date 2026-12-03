@@ -3,7 +3,7 @@ Running the four-arm design on Claude Haiku 5.5
 22 November 2026
 
 Figures: results/figures/haiku_ladder/
-Data:    runs/haiku55-ladder-r10-002/exports/
+Data:    runs/haiku/haiku55-ladder-r10-002/exports/
 
 Companion to five_arms.txt (which isolated the active ingredient) and
 regrounding_longevity.txt (which showed one reminder does not wear off). Both of
@@ -203,19 +203,19 @@ HOW IT WAS PRODUCED
 -------------------------------------------------------------------------------
 
   cd fys-llm-runner && source .venv/bin/activate
-  python run_experiment.py --config configs/config.haiku55-ladder.json \
-      --questions questions/worked/questions.worked_batch2.json --all \
-      --out runs/haiku55-ladder-r10-002
-  python analyze.py --run runs/haiku55-ladder-r10-002
+  python run_experiment.py --config configs/haiku/haiku55-ladder.json \
+      --questions questions/selected/haiku-worked10.json --all \
+      --out runs/haiku/haiku55-ladder-r10-002
+  python analyze.py --run runs/haiku/haiku55-ladder-r10-002
 
   source ../.venv-qwen/bin/activate   # for the exact Wilcoxon helper
-  python qwen/analyze_arms.py --run runs/haiku55-ladder-r10-002 \
+  python qwen/analyze_arms.py --run runs/haiku/haiku55-ladder-r10-002 \
       --from-round 6 --to-round 20 \
       --contrast history_reflection:control \
       --contrast reground_once:control \
       --contrast evidence_regrounding:control \
       --contrast evidence_regrounding:reground_once
-  python qwen/make_haiku_ladder_figures.py
+  python figures/make_haiku_ladder_figures.py
 
 The run cost $4.25 and took about two and a half hours. All four arms are
 supported directly by run_experiment.py, so this needed a new config file and no

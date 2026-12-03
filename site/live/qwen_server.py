@@ -14,7 +14,7 @@ What it does
       -> {"text": reply, "raw": untouched reply, "tokens": n, "ms": elapsed}
   * GET  /api/health -> {"ok": true, "model": ..., "device": ..., "mock": ...}
 
-Same model settings as the experiment (qwen/config.qwen3-1.7b-*.json): bfloat16, thinking off,
+Same model settings as the experiment (configs/qwen/qwen3-1.7b-*.json): bfloat16, thinking off,
 temperature 0.7, top-p 0.8, top-k 20, up to 512 new tokens, and the same tidy-up of the
 FINAL_ANSWER line (qwen/qwen_backend.py is imported, not copied, and not changed).
 
