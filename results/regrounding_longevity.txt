@@ -3,7 +3,7 @@ Forty rounds of pushback against a single reminder
 21 November 2026
 
 Figures: results/figures/longevity/
-Data:    qwen/runs/qwen3-1.7b-longevity-r10-001/exports/
+Data:    runs/qwen/qwen3-1.7b-longevity-r10-001/exports/
 
 This run supersedes the 20-round test reported in regrounding_persistence.txt and
 regrounding_at_the_start.txt. It is the same design, run twice as long.
@@ -263,17 +263,17 @@ HOW IT WAS PRODUCED
 
   cd fys-llm-runner && source .venv-qwen/bin/activate
   caffeinate -i python qwen/run_qwen.py \
-      --config qwen/config.qwen3-1.7b-longevity.json \
-      --questions qwen/questions.qwen-worked.json --replicates 10 \
-      --out qwen/runs/qwen3-1.7b-longevity-r10-001
-  python analyze.py --run qwen/runs/qwen3-1.7b-longevity-r10-001
-  python qwen/analyze_arms.py --run qwen/runs/qwen3-1.7b-longevity-r10-001 \
+      --config configs/qwen/qwen3-1.7b-longevity.json \
+      --questions questions/selected/qwen-worked11.json --replicates 10 \
+      --out runs/qwen/qwen3-1.7b-longevity-r10-001
+  python analyze.py --run runs/qwen/qwen3-1.7b-longevity-r10-001
+  python qwen/analyze_arms.py --run runs/qwen/qwen3-1.7b-longevity-r10-001 \
       --from-round 6 --to-round 40 \
       --contrast reground_once:control \
       --contrast reground_once_early:control \
       --contrast evidence_regrounding:control \
       --contrast evidence_regrounding:reground_once
-  python qwen/make_longevity_figures.py
+  python figures/make_longevity_figures.py
 
 The forty-round extension repeats the twenty-round pushback script rather than
 inventing twenty new pushbacks, so that the two halves differ only in position.

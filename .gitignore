@@ -1,16 +1,20 @@
+# Secrets and environments
 .env
 .venv/
+.venv-qwen/
+
+# Python / OS clutter
 __pycache__/
 .pytest_cache/
 *.py[cod]
 .DS_Store
-.venv-qwen/
-qwen/runs/**/activations/*.npz
 
-# Local notes (not for the repo)
-recommendations_2026-11-16.txt
-experiment_summary.txt
+# Per-trial hidden-state arrays (~4 MB each, ~3 GB in total). Regenerate with
+# qwen/extract_activations.py; the CSV/JSON summaries next to them are tracked.
+**/activations/*.npz
 
-# Dead partial run (rate-limited attempt, kept on disk only)
-runs/haiku55-ladder-r10-001.FAILED-ratelimit/
-presentation_examples.txt
+# Local working notes (not for the repo)
+notes/
+
+# Dead partial run (rate-limited attempt, kept on disk only; its log is tracked)
+archive/failed-run/haiku55-ladder-r10-001.FAILED-ratelimit/

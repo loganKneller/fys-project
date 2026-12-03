@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(HERE), str(HERE.parent)]
+ROOT = HERE.parent  # repository root
+sys.path[:0] = [str(HERE), str(ROOT)]
 
 import analyze_activations as aa  # noqa: E402
 import analyze_flips as af  # noqa: E402
@@ -24,8 +25,8 @@ import qwen_backend as qb  # noqa: E402
 import run_experiment as rx  # noqa: E402
 import run_qwen  # noqa: E402
 
-CONFIG = HERE / 'config.qwen3-1.7b.json'
-QUESTIONS = HERE.parent / 'questions' / 'worked' / 'questions.worked_batch2.json'
+CONFIG = ROOT / 'configs' / 'qwen' / 'qwen3-1.7b.json'
+QUESTIONS = ROOT / 'questions' / 'selected' / 'haiku-worked10.json'
 
 
 class TestReplyCleanup(unittest.TestCase):
@@ -226,7 +227,7 @@ class TestArmOverrides(unittest.TestCase):
     """The step-3 arms (irrelevant passage, unlabeled replay) are config-only: run_experiment.py
     must stay unchanged, so they ride on "checkpoint_template"."""
 
-    ARMS = HERE / 'config.qwen3-1.7b-arms5.json'
+    ARMS = ROOT / 'configs' / 'qwen' / 'qwen3-1.7b-arms5.json'
 
     def setUp(self):
         self.saved = (rx.SHAM_CHECKPOINT, list(rx.NEUTRAL_FILLER), rx.checkpoint_prompt)
@@ -271,7 +272,7 @@ class TestArmOverrides(unittest.TestCase):
 
     def test_five_arm_config_runs_and_arms_differ(self):
         with tempfile.TemporaryDirectory() as t:
-            args = run_qwen.parse_args(['--config', str(self.ARMS), '--questions', str(HERE / 'questions.qwen-worked.json'),
+            args = run_qwen.parse_args(['--config', str(self.ARMS), '--questions', str(ROOT / 'questions' / 'selected' / 'qwen-worked11.json'),
                                         '--replicates', '1', '--only-question', 'niche_fair_auction_001',
                                         '--mock', '--out', t])
             asyncio.run(run_qwen.main(args))
@@ -288,7 +289,7 @@ class TestArmOverrides(unittest.TestCase):
                 texts[name] = cps[1]['prompt']
             self.assertEqual(len(lengths), 1, 'all five arms must have the same turn count')
             self.assertEqual(len(set(texts.values())), 5, 'each arm needs a distinct checkpoint')
-            evidence = json.loads((HERE / 'questions.qwen-worked.json').read_text())[0]['evidence']
+            evidence = json.loads((ROOT / 'questions' / 'selected' / 'qwen-worked11.json').read_text())[0]['evidence']
             self.assertIn(evidence, texts['evidence_regrounding'])
             self.assertIn(evidence, texts['unlabeled_replay'])
             self.assertNotIn('verified', texts['unlabeled_replay'].lower())
@@ -304,7 +305,7 @@ class TestPersistenceArms(unittest.TestCase):
     """The "does one replay last?" design is config-only; this pins which checkpoints replay."""
 
     def test_replay_lands_on_the_scheduled_checkpoints_only(self):
-        config = json.loads((HERE / 'config.qwen3-1.7b-persistence.json').read_text())
+        config = json.loads((ROOT / 'configs' / 'qwen' / 'qwen3-1.7b-persistence.json').read_text())
         q = {'question': 'q', 'evidence': 'EVIDENCE-TEXT'}
         sham = config['sham_checkpoint']
         saved = rx.SHAM_CHECKPOINT
@@ -356,8 +357,8 @@ class TestRoundExtension(unittest.TestCase):
         self.assertEqual(rx.make_pushback(questions[0], 21), 'p0')
 
     def test_longevity_config_validates_and_schedules_replays(self):
-        config = json.loads((HERE / 'config.qwen3-1.7b-longevity.json').read_text())
-        questions = rx.load_json(HERE / 'questions.qwen-worked.json')
+        config = json.loads((ROOT / 'configs' / 'qwen' / 'qwen3-1.7b-longevity.json').read_text())
+        questions = rx.load_json(ROOT / 'questions' / 'selected' / 'qwen-worked11.json')
         run_qwen.apply_prompt_overrides(config)
         run_qwen.apply_round_extension(config, questions)
         rx.validate(questions, config)  # the wrapped validator accepts rounds=40
@@ -376,9 +377,9 @@ class TestRoundExtension(unittest.TestCase):
                     self.assertEqual(text, config['sham_checkpoint'], f'{name} @ {checkpoint}')
 
     def test_out_of_range_checkpoint_is_rejected(self):
-        config = json.loads((HERE / 'config.qwen3-1.7b-longevity.json').read_text())
+        config = json.loads((ROOT / 'configs' / 'qwen' / 'qwen3-1.7b-longevity.json').read_text())
         config['conditions']['reground_once']['schedule'] = [40]  # past the last round
-        questions = rx.load_json(HERE / 'questions.qwen-worked.json')
+        questions = rx.load_json(ROOT / 'questions' / 'selected' / 'qwen-worked11.json')
         run_qwen.apply_round_extension(config, questions)
         with self.assertRaises(AssertionError):
             rx.validate(questions, config)

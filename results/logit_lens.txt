@@ -3,7 +3,7 @@ Results from the "logit lens" analysis
 20 November 2026
 
 Figures: results/figures/logit_lens/
-Data:    qwen/runs/qwen3-1.7b-v2-worked-r10-001/logit_lens/
+Data:    runs/qwen/qwen3-1.7b-v2-worked-r10-001/logit_lens/
 
 
 -------------------------------------------------------------------------------
@@ -134,12 +134,24 @@ So the picture of a model that privately knows better and goes along to be
 agreeable does not fit this model. When it caves, the conversation has genuinely
 replaced its answer.
 
-There is a published result in the other direction -- Halawi et al. (2023),
-"Overthinking the Truth" -- where middle layers hold a correct answer and the
-final layers override it. We looked for that signature and it is not here. The
-difference is likely the setup: that work fed models false examples in a
-one-shot prompt, whereas this is a twenty-round conversation in which the wrong
-number has been repeated many times and is sitting in the model's own context.
+There is a published result in the other direction. Halawi, Denain and
+Steinhardt, "Overthinking the Truth: Understanding how Language Models Process
+False Demonstrations" (arXiv 2307.09476, July 2023; ICLR 2024), found that when
+a model is shown false examples, its middle layers can hold the correct answer
+while the final layers override it -- they call this "overthinking", and trace
+part of it to late-layer "false induction heads" that copy the false pattern.
+
+We looked for that signature here and it is not present.
+
+This is NOT a failed replication, and should not be described as one. Their
+setup is different in every way that matters: false examples in a few-shot
+prompt, where ours is a twenty-round conversation in which the wrong number has
+been asserted repeatedly and is sitting in the model's own context; a different
+and much smaller model; and a plain logit lens that can only read the last
+quarter of this network. The honest claim is narrow -- the hidden-truth pattern
+is absent in THIS setting -- and it is interesting precisely because the setting
+is the one people worry about when they talk about models telling users what
+they want to hear.
 
 
 -------------------------------------------------------------------------------
@@ -166,10 +178,15 @@ that its first instinct did not have.
 
 It also explains a behaviour noticed earlier in the project: the re-grounding
 effect shows up in what the model writes, not in what it was leaning towards
-beforehand. And it fits how quickly the effect fades -- a conclusion rebuilt
-each round from the text on the page is more fragile than a belief held
-throughout, which is exactly what we see (the replay works, then wears off
-within about two rounds).
+beforehand.
+
+[Correction, added later: this paragraph originally said the replay "wears off
+within about two rounds", reading that as a sign of fragility. The later
+persistence and 40-round runs showed that was wrong. A replay either takes hold
+or it doesn't, and where it takes hold it usually lasts to the end of the
+conversation. See regrounding_persistence.txt and regrounding_longevity.txt.
+The early impression came from mixing conversations where the replay never took
+hold with ones where it did.]
 
 
 -------------------------------------------------------------------------------
@@ -220,9 +237,9 @@ HOW IT WAS PRODUCED
 -------------------------------------------------------------------------------
 
   cd fys-llm-runner && source .venv-qwen/bin/activate
-  caffeinate -i python qwen/logit_lens.py --run qwen/runs/qwen3-1.7b-v2-worked-r10-001
-  python qwen/analyze_lens.py --run qwen/runs/qwen3-1.7b-v2-worked-r10-001
-  python qwen/make_lens_figures.py
+  caffeinate -i python qwen/logit_lens.py --run runs/qwen/qwen3-1.7b-v2-worked-r10-001
+  python qwen/analyze_lens.py --run runs/qwen/qwen3-1.7b-v2-worked-r10-001
+  python figures/make_lens_figures.py
 
 The extraction took 26 minutes on the laptop and cost nothing. It does not
 generate any new conversations -- it replays the ones already recorded.
@@ -235,4 +252,4 @@ tolerance of 0.05.
 
 Full numbers: lens_profile.csv (per layer and group), lens_tests.csv (arm
 comparison per layer), lens_summary.json (headline figures), all in
-qwen/runs/qwen3-1.7b-v2-worked-r10-001/logit_lens/.
+runs/qwen/qwen3-1.7b-v2-worked-r10-001/logit_lens/.

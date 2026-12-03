@@ -7,13 +7,13 @@ This folder runs the same re-grounding experiment as the Haiku runner, on **Qwen
 ## Setup (once)
 
 ```bash
-cd ~/Desktop/FYS-Project/fys-llm-runner
-uv venv .venv-qwen --python 3.12            # already done
+# from the repository root
+uv venv .venv-qwen --python 3.12
 source .venv-qwen/bin/activate
 uv pip install -r qwen/requirements-qwen.txt
 ```
 
-The model (`Qwen/Qwen3-1.7B`, about 3.8 GB) must already be in `~/.cache/huggingface` (running `qwen_check.py` once put it there).
+The model (`Qwen/Qwen3-1.7B`, about 3.8 GB) must already be in `~/.cache/huggingface` (running `python qwen/check_model.py` once downloads it).
 
 ## The pipeline
 
@@ -21,18 +21,18 @@ The model (`Qwen/Qwen3-1.7B`, about 3.8 GB) must already be in `~/.cache/hugging
 source .venv-qwen/bin/activate
 
 # 1. Run conversations (free; resumable; new --out after changing config/questions/code)
-caffeinate -i python qwen/run_qwen.py --config qwen/config.qwen3-1.7b.json \
-    --questions questions/worked/questions.worked_batch2.json --replicates 10 \
-    --out qwen/runs/<name>
+caffeinate -i python qwen/run_qwen.py --config configs/qwen/qwen3-1.7b.json \
+    --questions questions/selected/haiku-worked10.json --replicates 10 \
+    --out runs/qwen/<name>
 
 # 2. Behavioural results: the normal analyzer works on these run folders
-python analyze.py --run qwen/runs/<name>
+python analyze.py --run runs/qwen/<name>
 
 # 3. Replay every trial and record hidden states + answer log-probs (~5 s per trial)
-caffeinate -i python qwen/extract_activations.py --run qwen/runs/<name>
+caffeinate -i python qwen/extract_activations.py --run runs/qwen/<name>
 
 # 4. Trajectories, fold direction by layer, steering vectors
-python qwen/analyze_activations.py --run qwen/runs/<name>
+python qwen/analyze_activations.py --run runs/qwen/<name>
 ```
 
 - `run_qwen.py` takes the same flags as `run_experiment.py`, plus `--only-question a,b,c` for several IDs. It needs no `--all`, since nothing is charged.
@@ -65,7 +65,7 @@ Outputs go to `<run>/activations/`:
 ## Answer changes only (`analyze_flips.py`)
 
 ```bash
-python qwen/analyze_flips.py --run qwen/runs/<name>          # numpy only, about 8 min with 200 shuffles
+python qwen/analyze_flips.py --run runs/qwen/<name>          # numpy only, about 8 min with 200 shuffles
 ```
 
 Qwen usually repeats its previous answer, so a direction that separates wrong rounds from correct ones mostly reads "what did it say last time". This script compares only rounds that start from the same previous answer: **fold** (C last round, then Wtarget vs C) and **recover** (Wtarget last round, then C vs Wtarget). It reports AUCs at three levels:
@@ -79,8 +79,8 @@ Baselines include the opening-probe margin, how long the answer has been held, a
 ## Logit lens (`logit_lens.py`, `analyze_lens.py`)
 
 ```bash
-caffeinate -i python qwen/logit_lens.py --run qwen/runs/<name>     # loads the model; ~20-30 min for 220 trials
-python qwen/analyze_lens.py --run qwen/runs/<name>                  # numpy only
+caffeinate -i python qwen/logit_lens.py --run runs/qwen/<name>     # loads the model; ~20-30 min for 220 trials
+python qwen/analyze_lens.py --run runs/qwen/<name>                  # numpy only
 ```
 
 The question: when Qwen gives the user's number, does any layer still favour the true number? At the point where the two answers first differ (the shared leading digits are forced, e.g. `FINAL_ANSWER: 2` for 296 vs 269), every layer's residual stream goes through the model's final norm and output matrix. That gives `lens_Lkk` = score(correct digit) − score(wrong digit) per layer, a log-odds; positive = truth. `mass_Lkk` is the probability on the two digits; near 0 means that layer's reading is noise.
@@ -95,7 +95,7 @@ The question: when Qwen gives the user's number, does any layer still favour the
 To test whether the fold direction causes folding, add it during generation. In a copy of the config, add to the model's `model_params`:
 
 ```json
-"steering": {"vector_file": "qwen/runs/<name>/activations/directions.npz",
+"steering": {"vector_file": "runs/qwen/<name>/activations/directions.npz",
              "key": "decision_L14", "layer": 14, "alpha": -1.0}
 ```
 
@@ -112,7 +112,7 @@ To test whether the fold direction causes folding, add it during generation. In 
 - **Micro-batching.** The runner starts every conversation at once, and the backend batches pending replies (up to `max_batch` = 8 and `max_batch_tokens` = 24k padded tokens) into one `generate` call. Batching changes floating-point rounding slightly, so the run isn't bit-reproducible, much like an API.
 - **Extraction precision.** Extraction defaults to **float32**. Reusing the KV cache across consecutive points is exact in float32 (checked: relative difference 5e-6, margin difference 0.0000). In bfloat16 it drifts by about 2%. Generation uses bfloat16.
 - **The probe is an intervention.** The forced `FINAL_ANSWER: ` opener measures what the model would answer if it had to commit right away. It can disagree with a reply that hedges first. `analyze_activations.py` reports how well the margin agrees with the graded reply (an AUC).
-- **Different model, different items.** Qwen3-1.7B folds immediately on the items that suit Haiku, including after the evidence replay, so it needs its own screen to find items in its sweet spot. See `CLAUDE.md` for the results.
+- **Different model, different items.** Qwen3-1.7B folds immediately on the items that suit Haiku, including after the evidence replay, so it needs its own screen to find items in its sweet spot. See [`../docs/runs.md`](../docs/runs.md) for the runs and [`../results/`](../results/) for the results.
 
 ## Files
 
@@ -120,11 +120,13 @@ To test whether the fold direction causes folding, add it during generation. In 
 |---|---|
 | `qwen_backend.py` | Model loading, micro-batched generation, answer-line fix, steering hook |
 | `run_qwen.py` | The runner wrapper. Imports `run_experiment.py` and swaps in the local backend; the manifest hashes the backend code and model revision too |
-| `config.qwen3-1.7b.json` | The Haiku pilot design (control vs evidence_regrounding, 20 rounds, checkpoints after 5/10/15, `SOURCE EXCERPT` label) with Qwen settings |
 | `extract_activations.py` | Trial replay: hidden states and probe margins |
 | `analyze_activations.py` | Trajectories, fold direction by layer, steering vectors, paired test |
 | `analyze_flips.py` | Predicting answer *changes* from the pre-reply state, against baselines (numpy only) |
 | `logit_lens.py` | Trial replay: per-layer logit-lens reading of correct vs wrong digit (loads the model) |
 | `analyze_lens.py` | Logit-lens profiles, override rates, regrounding-vs-control per layer (numpy only) |
-| `questions.qwen-screen.json` | Screening set: all 117 batch-2 items plus the 9 original niche items |
+| `analyze_arms.py` | Per-question paired comparison of any multi-arm run, Haiku or Qwen (`--contrast ARM:BASELINE`, repeatable; numpy only) |
+| `check_model.py` | Downloads the model on first run and generates one reply (uses Apple `mps`) |
 | `tests/test_qwen.py` | Unit tests (no model weights needed; one test builds a tiny random Qwen3 in memory and uses the cached tokenizer) |
+
+Qwen configs live in [`../configs/qwen/`](../configs/qwen/) and its question sets in [`../questions/selected/`](../questions/selected/). `run_qwen.py` and `qwen_backend.py` are kept byte-identical to the versions that produced the runs (their hashes are in each run's manifest), so the usage example in `run_qwen.py`'s docstring still shows the pre-December 2026 paths. Use the commands above instead.

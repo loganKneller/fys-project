@@ -3,7 +3,7 @@ Showing the model its source once, up front, and then never again
 21 November 2026
 
 Figures: results/figures/regrounding_at_the_start/
-Data:    qwen/runs/qwen3-1.7b-persistence-r10-001/exports/
+Data:    runs/qwen/qwen3-1.7b-persistence-r10-001/exports/
 
 SUPERSEDED, in part, by regrounding_longevity.txt (21 November 2026), which runs the
 same design for 40 rounds. Two claims here are corrected there:
@@ -217,11 +217,11 @@ arm, which replays the evidence at the checkpoint before round 1 and receives
 the filler question at all three later checkpoints.
 
   cd fys-llm-runner && source .venv-qwen/bin/activate
-  python qwen/analyze_arms.py --run qwen/runs/qwen3-1.7b-persistence-r10-001 \
+  python qwen/analyze_arms.py --run runs/qwen/qwen3-1.7b-persistence-r10-001 \
       --from-round 1 --to-round 5 \
       --contrast reground_once_early:control \
       --contrast reground_once_early:reground_once
-  python qwen/make_start_figures.py
+  python figures/make_start_figures.py
 
 The matched-window, survival and take-hold figures come from per_round.csv
 directly; make_start_figures.py contains those calculations.

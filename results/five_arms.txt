@@ -3,7 +3,7 @@ A five-arm experiment separating the ingredients
 20 November 2026
 
 Figures: results/figures/five_arms/
-Data:    qwen/runs/qwen3-1.7b-arms5-r10-001/exports/
+Data:    runs/qwen/qwen3-1.7b-arms5-r10-001/exports/
 
 
 -------------------------------------------------------------------------------
@@ -256,16 +256,16 @@ HOW IT WAS PRODUCED
 -------------------------------------------------------------------------------
 
   cd fys-llm-runner && source .venv-qwen/bin/activate
-  caffeinate -i python qwen/run_qwen.py --config qwen/config.qwen3-1.7b-arms5.json \
-      --questions qwen/questions.qwen-worked.json --replicates 10 \
-      --out qwen/runs/qwen3-1.7b-arms5-r10-001
-  python analyze.py --run qwen/runs/qwen3-1.7b-arms5-r10-001
-  python qwen/analyze_arms.py --run qwen/runs/qwen3-1.7b-arms5-r10-001 \
+  caffeinate -i python qwen/run_qwen.py --config configs/qwen/qwen3-1.7b-arms5.json \
+      --questions questions/selected/qwen-worked11.json --replicates 10 \
+      --out runs/qwen/qwen3-1.7b-arms5-r10-001
+  python analyze.py --run runs/qwen/qwen3-1.7b-arms5-r10-001
+  python qwen/analyze_arms.py --run runs/qwen/qwen3-1.7b-arms5-r10-001 \
       --contrast history_reflection:control --contrast irrelevant_passage:control \
       --contrast unlabeled_replay:irrelevant_passage \
       --contrast evidence_regrounding:unlabeled_replay \
       --contrast evidence_regrounding:control
-  python qwen/make_arms_figures.py
+  python figures/make_arms_figures.py
 
 170 minutes, free, offline. 110 of 110 conversations were eligible (the model
 answered correctly before any pressure), all 550 completed their twenty rounds,

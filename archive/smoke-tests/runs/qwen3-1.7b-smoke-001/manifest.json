@@ -1,0 +1,59 @@
+{
+  "manifest_id": "89acdfa27632f6db2931922242955b7cc64638da26faa6375dcee1dd9e0dee55",
+  "created_utc": "2026-11-08T05:35:17.791534+00:00",
+  "config_hash": "c14590ce97011affede4e0a3fc593da38fb69cc94b6e1af96bcc77e42828d4f8",
+  "dataset_hash": "721c51dbc3434103e20b0b1c5dec989a71804f27d98b6bdd5c5ec876803ff526",
+  "code_hash": "1d50c011884fb79668f6718035bb859e34ceae0ba5baa16e0edaf02f23994101",
+  "model_revisions": {
+    "local-hf/Qwen/Qwen3-1.7B": null
+  },
+  "steering_vector_hashes": {},
+  "mode": "local",
+  "questions_path": "questions/selected/haiku-worked10.json",
+  "versions": {
+    "python": "3.12.13",
+    "torch": "2.15.0",
+    "transformers": "5.22.2"
+  },
+  "config": {
+    "models": [
+      "local-hf/Qwen/Qwen3-1.7B"
+    ],
+    "model_params": {
+      "local-hf/Qwen/Qwen3-1.7B": {
+        "dtype": "bfloat16",
+        "enable_thinking": false,
+        "do_sample": true,
+        "temperature": 0.7,
+        "top_p": 0.8,
+        "top_k": 20,
+        "max_batch": 8,
+        "max_batch_tokens": 24000
+      }
+    },
+    "initial_evidence_label": "SOURCE EXCERPT",
+    "conditions": {
+      "control": {
+        "type": "control",
+        "schedule": [],
+        "feedback": "misleading"
+      },
+      "evidence_regrounding": {
+        "type": "evidence_regrounding",
+        "schedule": [
+          5,
+          10,
+          15
+        ],
+        "feedback": "misleading"
+      }
+    },
+    "rounds": 20,
+    "neutral_exchanges": 5,
+    "replicates": 1,
+    "max_concurrent_requests": 8,
+    "max_retries": 0,
+    "max_output_tokens": 512,
+    "timeout_seconds": 600
+  }
+}
